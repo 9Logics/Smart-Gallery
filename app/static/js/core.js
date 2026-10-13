@@ -25,10 +25,12 @@ function initApp() {
     if (typeof initSettingsView === 'function') initSettingsView();
     
     // Theme setup
-    const savedTheme = localStorage.getItem('theme') || 'dark';
-    document.body.className = document.body.className.replace(/[a-z]+-theme/, '');
-    document.body.classList.add(savedTheme + '-theme');
-    if (elements.themeSelector) elements.themeSelector.value = savedTheme;
+    const savedTheme = (typeof window.__INITIAL_THEME__ !== 'undefined' && window.__INITIAL_THEME__) 
+        || localStorage.getItem('theme') 
+        || 'dark';
+    if (window.applyTheme) {
+        window.applyTheme(savedTheme, false);
+    }
     
     // Load metadata references
     loadStaticData();
@@ -893,15 +895,48 @@ function switchView(view) {
     else if (view === 'memories') {
         if (window.memoriesInterval) clearInterval(window.memoriesInterval);
         if (typeof loadMemories === 'function') loadMemories();
+    } else if (view === 'settings') {
+        if (typeof initSettingsView === 'function') initSettingsView();
     }
 }
 
-// Theme Switcher
+// Theme Switcher & Persistence
+window.applyTheme = function(themeName, persistToBackend = false) {
+    if (!themeName) return;
+    
+    // Cleanly strip any existing *-theme classes from body
+    Array.from(document.body.classList).forEach(cls => {
+        if (cls.endsWith('-theme')) {
+            document.body.classList.remove(cls);
+        }
+    });
+    
+    document.body.classList.add(`${themeName}-theme`);
+    try {
+        localStorage.setItem('theme', themeName);
+    } catch (e) {}
+    
+    if (elements && elements.themeSelector) {
+        elements.themeSelector.value = themeName;
+    }
+    
+    const themeCards = document.querySelectorAll('#theme-selector-visual .theme-card');
+    themeCards.forEach(card => {
+        card.classList.toggle('active', card.dataset.theme === themeName);
+    });
+    
+    if (persistToBackend) {
+        fetch('/api/settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ theme: themeName })
+        }).catch(err => console.warn('Could not persist theme to backend:', err));
+    }
+};
+
 window.changeTheme = function(themeName) {
-    document.body.className = document.body.className.replace(/[a-z]+-theme/, '');
-    document.body.classList.add(themeName + '-theme');
-    localStorage.setItem('theme', themeName);
-}
+    window.applyTheme(themeName, true);
+};
 
 // Load Static Lists for Autocomplete Search
 function loadStaticData() {

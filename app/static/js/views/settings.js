@@ -10,7 +10,9 @@ async function loadBackendSettings() {
     try {
         const res = await fetch('/api/settings');
         const data = await res.json();
-
+        if (data && data.theme && window.applyTheme) {
+            window.applyTheme(data.theme, false);
+        }
     } catch (e) {
         console.error("Failed to load backend settings", e);
     }
@@ -23,18 +25,21 @@ function initSettingsView() {
     // Initialize visual theme picker
     const themeCards = document.querySelectorAll('#theme-selector-visual .theme-card');
     if (themeCards.length > 0) {
-        const currentTheme = localStorage.getItem('theme') || 'dark';
+        const currentTheme = (typeof window.__INITIAL_THEME__ !== 'undefined' && window.__INITIAL_THEME__) 
+            || localStorage.getItem('theme') 
+            || 'dark';
         themeCards.forEach(card => {
-            if (card.dataset.theme === currentTheme) {
-                card.classList.add('active');
+            card.classList.toggle('active', card.dataset.theme === currentTheme);
+            if (!card._themeBound) {
+                card._themeBound = true;
+                card.addEventListener('click', () => {
+                    themeCards.forEach(c => c.classList.remove('active'));
+                    card.classList.add('active');
+                    if (window.changeTheme) {
+                        window.changeTheme(card.dataset.theme);
+                    }
+                });
             }
-            card.addEventListener('click', () => {
-                themeCards.forEach(c => c.classList.remove('active'));
-                card.classList.add('active');
-                if (window.changeTheme) {
-                    window.changeTheme(card.dataset.theme);
-                }
-            });
         });
     }
 }

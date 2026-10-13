@@ -69,6 +69,7 @@ GALLERY_TAGS = [
 
 def load_clip():
     global clip_model, clip_processor, device
+    _reset_idle_timer()
     if clip_model is not None:
         return
     # Without this lock the startup preload thread and the first request thread
@@ -445,3 +446,16 @@ def check_hero_scene_batch(image_paths):
     except Exception as e:
         print(f"Error in batch hero check: {e}")
         return results
+import threading
+
+_idle_timer = None
+
+def _reset_idle_timer():
+    global _idle_timer
+    if _idle_timer is not None:
+        _idle_timer.cancel()
+    _idle_timer = threading.Timer(300.0, unload_clip)
+    _idle_timer.daemon = True
+    _idle_timer.start()
+
+

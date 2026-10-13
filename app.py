@@ -116,15 +116,23 @@ if __name__ == '__main__':
             except Exception:
                 pass
                 
+        bridge_url = app
+        bridge_port = PORT
+        if is_port_in_use(PORT):
+            bridge_url = URL
+            bridge_port = None
+
         kwargs = {
             'title': 'Project Gallery One',
-            'url': app,
+            'url': bridge_url,
             'js_api': GalleryApi(),
             'width': w,
             'height': h,
             'min_size': (800, 600),
             'maximized': is_max
         }
+        if bridge_port:
+            kwargs['http_port'] = bridge_port
         if x is not None and y is not None and not is_max:
             kwargs['x'] = x
             kwargs['y'] = y
@@ -141,9 +149,9 @@ if __name__ == '__main__':
             save_state()
             
         def on_close():
-            # Force kill the python process instantly. 
-            # This guarantees WebView2 child processes (msedgewebview2.exe) are instantly terminated by the OS.
-            import os
+            # Allow brief moment for WebView2 to flush local storage before process exit
+            import os, time
+            time.sleep(0.3)
             os._exit(0)
             
         window.events.maximized += on_max
@@ -177,7 +185,9 @@ if __name__ == '__main__':
         import threading
         threading.Thread(target=state_poller, daemon=True).start()
         
-        webview.start(debug=args.dev, private_mode=False)
+        webview_storage = os.path.join(CACHE_DIR, 'webview_data')
+        os.makedirs(webview_storage, exist_ok=True)
+        webview.start(debug=args.dev, private_mode=False, storage_path=webview_storage, http_port=bridge_port)
         sys.exit(0)
 
     import os
@@ -201,3 +211,5 @@ if __name__ == '__main__':
             serve(app, host='127.0.0.1', port=PORT)
         except ImportError:
             app.run(host='127.0.0.1', port=PORT, debug=False, use_reloader=False)
+
+

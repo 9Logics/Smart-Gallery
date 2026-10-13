@@ -138,6 +138,10 @@ function fetchSettings() {
             state.scanFolder = data.scan_folder || '';
             elements.scanFolderInput.value = data.scan_folder || '';
             
+            if (data.theme && window.applyTheme) {
+                window.applyTheme(data.theme, false);
+            }
+            
             // If scanning directory is not configured, redirect to settings
             if (!data.scan_folder) {
                 switchView('settings');

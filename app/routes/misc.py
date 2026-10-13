@@ -11,13 +11,17 @@ def index():
     cursor.execute("SELECT value FROM settings WHERE key = 'scan_folder'")
     row = cursor.fetchone()
     scan_folder = row[0] if row else None
+    
+    cursor.execute("SELECT value FROM settings WHERE key = 'theme'")
+    t_row = cursor.fetchone()
+    current_theme = t_row[0] if t_row else 'dark'
     conn.close()
     
     onboarding_required = scan_folder is None or scan_folder.strip() == '' 
     
     # Optionally, if there are no photos in the DB, we can also force it? 
     # But usually setting scan_folder is enough for setup.
-    return render_template('index.html', onboarding_required=onboarding_required)
+    return render_template('index.html', onboarding_required=onboarding_required, current_theme=current_theme)
 
 @misc_bp.route('/api/search/suggestions')
 def get_search_suggestions():
