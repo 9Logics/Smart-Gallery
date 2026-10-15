@@ -851,6 +851,14 @@ def api_memories_welcome():
                 s_loc = str(p_loc).strip()
                 if s_loc.lower() not in ('unknown location', 'unknown', 'coordinates 0,0 error', 'none'):
                     clean_loc = s_loc
+            clean_date = None
+            if p_date and str(p_date).strip():
+                s_date = str(p_date).strip()
+                match = re.match(r'^(\d{4})', s_date)
+                if match:
+                    yr = int(match.group(1))
+                    if 1995 <= yr <= 2100:
+                        clean_date = s_date
             tags_list = []
             if p_tags:
                 if p_tags.startswith('['):
@@ -861,7 +869,7 @@ def api_memories_welcome():
                 else:
                     tags_list = [t.strip() for t in p_tags.split(',') if t.strip()]
             meta_dict[p_path] = {
-                'date': p_date,
+                'date': clean_date,
                 'location': clean_loc,
                 'ai_tags': tags_list
             }

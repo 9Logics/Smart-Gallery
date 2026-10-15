@@ -309,9 +309,15 @@ function formatVideoTime(seconds) {
 
 function formatPhotoDate(dateStr) {
     if (!dateStr) return 'Unknown date';
+    const s = String(dateStr).trim();
+    const match = s.match(/^(\d{4})/);
+    if (match) {
+        const yr = parseInt(match[1], 10);
+        if (yr < 1995 || yr > 2100) return 'Unknown date';
+    }
     try {
-        const date = new Date(dateStr.replace(' ', 'T'));
-        if (isNaN(date.getTime())) return dateStr;
+        const date = new Date(s.replace(' ', 'T'));
+        if (isNaN(date.getTime()) || date.getFullYear() < 1995 || date.getFullYear() > 2100) return 'Unknown date';
         
         // Use device's native region/locale for completely localized date and time!
         const options = { 
@@ -324,7 +330,7 @@ function formatPhotoDate(dateStr) {
         };
         return date.toLocaleString(undefined, options);
     } catch (e) {
-        return dateStr;
+        return 'Unknown date';
     }
 }
 
