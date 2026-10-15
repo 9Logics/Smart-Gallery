@@ -413,8 +413,12 @@ function setupEventListeners() {
             showNextPhoto();
         } else if (e.key === ' ' || e.key === 'Spacebar') {
             if (isVideoActive) {
-                if (video.paused) video.play().catch(err => console.log(err));
-                else video.pause();
+                if (video.paused) {
+                    const p = video.play();
+                    if (p && p.catch) p.catch(err => { if (err && err.name !== 'AbortError') console.log(err); });
+                } else {
+                    video.pause();
+                }
                 e.preventDefault();
             }
         } else if (e.key === 'ArrowUp') {
@@ -664,7 +668,8 @@ function setupEventListeners() {
     if (playBtn && video) {
         const togglePlay = () => {
             if (video.paused) {
-                video.play().catch(err => console.log("Play failed:", err));
+                const p = video.play();
+                if (p && p.catch) p.catch(err => { if (err && err.name !== 'AbortError') console.log("Play failed:", err); });
             } else {
                 video.pause();
             }
@@ -1378,11 +1383,20 @@ function renderLightboxPhoto(direction = null) {
             elements.lightboxVideo.style.maxHeight = '';
         };
         
-        elements.lightboxVideo.play().catch(err => {
-            console.log("Autoplay unmuted blocked, trying muted:", err);
-            elements.lightboxVideo.muted = true;
-            elements.lightboxVideo.play().catch(e => console.log("Autoplay blocked:", e));
-        });
+        const playPromise = elements.lightboxVideo.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(err => {
+                if (err && err.name === 'AbortError') return;
+                console.log("Autoplay unmuted blocked, trying muted:", err);
+                elements.lightboxVideo.muted = true;
+                const retryPromise = elements.lightboxVideo.play();
+                if (retryPromise && typeof retryPromise.catch === 'function') {
+                    retryPromise.catch(e => {
+                        if (e && e.name !== 'AbortError') console.log("Autoplay blocked:", e);
+                    });
+                }
+            });
+        }
         
         // Reset custom controls indicators
         const timeline = document.getElementById('video-timeline');

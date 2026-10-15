@@ -841,16 +841,41 @@ def api_memories_welcome():
     if valid_photos:
         placeholders = ','.join(['?'] * len(valid_photos))
         c.execute(
-            f'SELECT path, date_taken, place_name FROM photos WHERE path IN ({placeholders})'
+            f'SELECT path, date_taken, place_name, ai_tags FROM photos WHERE path IN ({placeholders})'
             , valid_photos)
-        meta_dict = {row[0]: {'date': row[1], 'location': row[2]} for row in
-            c.fetchall()}
+        meta_dict = {}
+        for row in c.fetchall():
+            p_path, p_date, p_loc, p_tags = row[0], row[1], row[2], row[3]
+            clean_loc = None
+            if p_loc and str(p_loc).strip():
+                s_loc = str(p_loc).strip()
+                if s_loc.lower() not in ('unknown location', 'unknown', 'coordinates 0,0 error', 'none'):
+                    clean_loc = s_loc
+            tags_list = []
+            if p_tags:
+                if p_tags.startswith('['):
+                    try:
+                        tags_list = json.loads(p_tags)
+                    except Exception:
+                        tags_list = [t.strip() for t in p_tags.split(',') if t.strip()]
+                else:
+                    tags_list = [t.strip() for t in p_tags.split(',') if t.strip()]
+            meta_dict[p_path] = {
+                'date': p_date,
+                'location': clean_loc,
+                'ai_tags': tags_list
+            }
         for p in valid_photos:
             safe_path = quote(p.replace('\\', '/'))
             url = f'/api/photo/file/{safe_path}'
             meta = meta_dict.get(p, {})
-            photos_out.append({'url': url, 'path': p, 'date': meta.get(
-                'date'), 'location': meta.get('location')})
+            photos_out.append({
+                'url': url,
+                'path': p,
+                'date': meta.get('date'),
+                'location': meta.get('location'),
+                'ai_tags': meta.get('ai_tags', [])
+            })
     return jsonify({'photos': photos_out})
 
 @misc_bp.route('/api/memories/collections')

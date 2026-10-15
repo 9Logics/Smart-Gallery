@@ -112,7 +112,14 @@ function toggleStoryPause() {
         if (layer) layer.classList.remove('idle');
     } else {
         startStoryTimer();
-        if (!vidEl.classList.contains('hidden')) vidEl.play();
+        if (!vidEl.classList.contains('hidden')) {
+            const p = vidEl.play();
+            if (p && typeof p.catch === 'function') {
+                p.catch(e => {
+                    if (e && e.name !== 'AbortError') console.warn("Story video play error:", e);
+                });
+            }
+        }
         setTimeout(fadeOutTitle, 2000);
         handleStoryMouseMove();
     }

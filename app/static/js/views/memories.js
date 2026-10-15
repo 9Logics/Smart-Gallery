@@ -50,85 +50,318 @@ const initWelcomeHero = async () => {
             imgDivs.push(div);
         });
 
+        const generateSmartHeroQuote = (photo) => {
+            // Clean location extraction
+            let locStr = null;
+            if (photo.location && typeof photo.location === 'string') {
+                const raw = photo.location.trim();
+                const invalid = ['unknown location', 'unknown', 'coordinates 0,0 error', 'none', 'null'];
+                if (!invalid.includes(raw.toLowerCase()) && raw.length > 0) {
+                    locStr = raw.split(',')[0].trim();
+                }
+            }
+
+            // Clean date extraction
+            let dateObj = null;
+            let yearsAgo = null;
+            let monthName = null;
+            let season = null;
+            if (photo.date) {
+                const d = new Date(photo.date);
+                if (!isNaN(d.getTime())) {
+                    dateObj = d;
+                    const now = new Date();
+                    yearsAgo = now.getFullYear() - d.getFullYear();
+                    monthName = d.toLocaleDateString(undefined, { month: 'long' });
+                    const m = d.getMonth();
+                    if (m === 11 || m === 0 || m === 1) season = 'Winter';
+                    else if (m >= 2 && m <= 4) season = 'Spring';
+                    else if (m >= 5 && m <= 7) season = 'Summer';
+                    else season = 'Autumn';
+                }
+            }
+
+            // Normalize tags
+            const rawTags = photo.ai_tags || photo.tags || [];
+            const tags = (Array.isArray(rawTags) ? rawTags : String(rawTags).split(','))
+                .map(t => String(t).trim().toLowerCase())
+                .filter(Boolean);
+
+            const hasTag = (arr) => arr.some(k => tags.some(t => t.includes(k)));
+
+            const isSunset = hasTag(['sunset', 'sunrise', 'golden hour', 'dusk', 'dawn', 'twilight']);
+            const isMountain = hasTag(['mountain', 'summit', 'peak', 'hiking', 'cliff', 'valley', 'hill']);
+            const isWater = hasTag(['beach', 'ocean', 'sea', 'water', 'lake', 'river', 'coast', 'wave', 'shore']);
+            const isForest = hasTag(['forest', 'tree', 'woods', 'woodland', 'nature', 'jungle', 'park']);
+            const isFlower = hasTag(['flower', 'plant', 'bloom', 'garden', 'flora', 'blossom']);
+            const isUrban = hasTag(['architecture', 'building', 'city', 'urban', 'street', 'tower', 'monument', 'bridge']);
+            const isSnow = hasTag(['snow', 'winter', 'frost', 'ice', 'freezing']);
+            const isAutumn = hasTag(['autumn', 'fall', 'foliage', 'leaves']);
+            const isFood = hasTag(['food', 'coffee', 'cafe', 'dinner', 'dessert', 'meal', 'restaurant']);
+            const isNight = hasTag(['night', 'star', 'astrophotography']);
+
+            const candidates = [];
+
+            // 1. Tag + Location matches
+            if (locStr) {
+                if (isSunset) {
+                    candidates.push(
+                        `Sunset hues over ${locStr}.`,
+                        `Evening light across ${locStr}.`,
+                        `When the sky caught fire over ${locStr}.`,
+                        `Golden hour in ${locStr}.`
+                    );
+                }
+                if (isMountain) {
+                    candidates.push(
+                        `High above ${locStr}.`,
+                        `Mountain horizons around ${locStr}.`,
+                        `Quiet peaks of ${locStr}.`,
+                        `Crisp air and wide views of ${locStr}.`
+                    );
+                }
+                if (isWater) {
+                    candidates.push(
+                        `Along the shores of ${locStr}.`,
+                        `Coastal stillness in ${locStr}.`,
+                        `Drifting by the waters of ${locStr}.`,
+                        `Where the waves meet ${locStr}.`
+                    );
+                }
+                if (isForest) {
+                    candidates.push(
+                        `Nature's sanctuary in ${locStr}.`,
+                        `Quiet trails through ${locStr}.`,
+                        `Deep among the trees of ${locStr}.`
+                    );
+                }
+                if (isUrban) {
+                    candidates.push(
+                        `Wandering through ${locStr}.`,
+                        `Streets and silence of ${locStr}.`,
+                        `Timeless angles in ${locStr}.`,
+                        `Urban rhythms of ${locStr}.`
+                    );
+                }
+                if (isFlower) {
+                    candidates.push(
+                        `Colors in bloom across ${locStr}.`,
+                        `Springtime whispers in ${locStr}.`
+                    );
+                }
+                // General location-based
+                candidates.push(
+                    `Postcards from ${locStr}.`,
+                    `Wandering through ${locStr}.`,
+                    `Remembering days in ${locStr}.`,
+                    `A peaceful glimpse of ${locStr}.`,
+                    `Timeless moments in ${locStr}.`
+                );
+            }
+
+            // 2. Tag-specific visual mood
+            if (isSunset) {
+                candidates.push(
+                    "Chasing the evening light.",
+                    "When the sky caught fire.",
+                    "Golden hour hues.",
+                    "Painted in twilight.",
+                    "Fading sunlight and calm horizons.",
+                    "The quiet transition into dusk."
+                );
+            }
+            if (isMountain) {
+                candidates.push(
+                    "Above the clouds and quiet peaks.",
+                    "Crisp air and mountain silence.",
+                    "Where the trail opens up.",
+                    "Standing among giants.",
+                    "Vast horizons, untouched."
+                );
+            }
+            if (isWater) {
+                candidates.push(
+                    "By the water's edge.",
+                    "Waves, wind, and open waters.",
+                    "Quiet ripples under open skies.",
+                    "Salt air and endless blue.",
+                    "Coastal calm."
+                );
+            }
+            if (isForest) {
+                candidates.push(
+                    "Sunlight filtering through the canopy.",
+                    "Lost among the quiet pines.",
+                    "Nature’s peaceful rhythm.",
+                    "Dappled light and deep greens.",
+                    "Peace among the trees."
+                );
+            }
+            if (isFlower) {
+                candidates.push(
+                    "Life in quiet bloom.",
+                    "Nature’s delicate geometry.",
+                    "Colors awakened by the sun.",
+                    "Soft petals, sharp details."
+                );
+            }
+            if (isUrban) {
+                candidates.push(
+                    "Lines, light, and stone.",
+                    "Wandering through quiet streets.",
+                    "The quiet hum of the city.",
+                    "Urban stillness."
+                );
+            }
+            if (isSnow) {
+                candidates.push(
+                    "A quiet blanket of white.",
+                    "Crisp winter serenity.",
+                    "Frost, silence, and stillness."
+                );
+            }
+            if (isAutumn) {
+                candidates.push(
+                    "Autumn's warm palette.",
+                    "Crisp air and amber leaves.",
+                    "The golden season."
+                );
+            }
+            if (isFood) {
+                candidates.push(
+                    "Flavors, comfort, and good company.",
+                    "Savoring the simple pleasures.",
+                    "A pause for good coffee and quiet thoughts."
+                );
+            }
+            if (isNight) {
+                candidates.push(
+                    "Under a canopy of stars.",
+                    "The silent beauty of the night.",
+                    "Quiet hours under the open sky."
+                );
+            }
+
+            // 3. Time & Nostalgia-Based quotes
+            if (yearsAgo !== null) {
+                if (yearsAgo === 1) {
+                    candidates.push(
+                        "This time last year.",
+                        "Around this week, one year ago.",
+                        "A moment from last year."
+                    );
+                } else if (yearsAgo >= 2) {
+                    candidates.push(
+                        `${yearsAgo} years ago, frozen in time.`,
+                        `A glimpse from ${yearsAgo} years ago.`,
+                        `Looking back at ${yearsAgo} years ago.`,
+                        `From ${yearsAgo} years ago this ${monthName || 'month'}.`,
+                        `A chapter from ${dateObj.getFullYear()}.`
+                    );
+                }
+            }
+            if (monthName && season) {
+                candidates.push(
+                    `A quiet ${monthName} afternoon.`,
+                    `${season} memories, revisited.`
+                );
+            }
+
+            // 4. Elevated universal quotes (never cheesy, no cliches)
+            const universalQuotes = [
+                "A quiet slice of time.",
+                "Captured light, held still.",
+                "A story preserved in the frame.",
+                "Moments that linger.",
+                "Reflections from the archive.",
+                "Beauty found in the quiet moments.",
+                "Light, shadow, and memory.",
+                "A momentary pause in the journey.",
+                "Timeless stillness.",
+                "Every frame holds a whisper of the past."
+            ];
+
+            const pool = candidates.length > 0 ? candidates : universalQuotes;
+            return pool[Math.floor(Math.random() * pool.length)];
+        };
+
         const updateHeroMetadata = (photo) => {
             const hr = new Date().getHours();
             let greeting = 'Good Evening';
-            if (hr < 12) greeting = 'Good Morning';
-            else if (hr < 17) greeting = 'Good Afternoon';
+            if (hr >= 5 && hr < 12) greeting = 'Good Morning';
+            else if (hr >= 12 && hr < 17) greeting = 'Good Afternoon';
+            else if (hr >= 17 && hr < 22) greeting = 'Good Evening';
+            else greeting = 'Good Night';
             
             const elGreeting = document.getElementById('hero-greeting');
-            if(elGreeting) elGreeting.innerText = greeting;
+            if (elGreeting) elGreeting.innerText = greeting;
 
-            const quotes = [
-                "Enjoy your memories.",
-                "Moments to remember.",
-                "A beautifully captured moment.",
-                "Take a trip down memory lane."
-            ];
-            let quote = quotes[Math.floor(Math.random() * quotes.length)];
-            
-            const locStr = photo.location ? photo.location.split(',')[0] : null;
-            let subjectStr = null;
-            
-            const tagsToUse = photo.ai_tags || photo.tags || [];
-            
-            if (tagsToUse && Array.isArray(tagsToUse) && tagsToUse.length > 0) {
-                const skipTags = ['indoor', 'outdoor', 'day', 'night', 'nature', 'landscape', 'portrait', 'macro', 'close up', 'blur', 'bokeh', 'black and white', 'vintage', 'retro', 'color', 'colorful', 'bright', 'vibrant', 'dark', 'light', 'shadow'];
-                const subjects = tagsToUse.filter(t => typeof t === 'string' && !skipTags.includes(t.toLowerCase()));
-                if (subjects.length > 0) {
-                    subjectStr = subjects[0].charAt(0).toUpperCase() + subjects[0].slice(1);
+            const quote = generateSmartHeroQuote(photo);
+
+            // Clean location
+            let cleanLoc = null;
+            if (photo.location && typeof photo.location === 'string') {
+                const rawLoc = photo.location.trim();
+                const invalid = ['unknown location', 'unknown', 'coordinates 0,0 error', 'none', 'null'];
+                if (!invalid.includes(rawLoc.toLowerCase()) && rawLoc.length > 0) {
+                    cleanLoc = rawLoc;
+                }
+            }
+
+            // Clean date
+            let cleanDate = null;
+            if (photo.date) {
+                const d = new Date(photo.date);
+                if (!isNaN(d.getTime())) {
+                    cleanDate = d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
                 }
             }
             
-            if (subjectStr && locStr) {
-                const lowerSubject = subjectStr.toLowerCase();
-                const smartQuotes = [
-                    `A beautiful memory of a ${lowerSubject} in ${locStr}.`,
-                    `Capturing the essence of a ${lowerSubject} at ${locStr}.`,
-                    `Looking back at this ${lowerSubject} from ${locStr}.`,
-                    `Unforgettable moments: ${subjectStr} in ${locStr}.`,
-                    `Exploring ${locStr}: A perfect ${lowerSubject} shot.`,
-                    `${subjectStr} captured beautifully in ${locStr}.`,
-                    `A nostalgic look back at a ${lowerSubject} in ${locStr}.`
-                ];
-                quote = smartQuotes[Math.floor(Math.random() * smartQuotes.length)];
-            } else if (subjectStr) {
-                const lowerSubject = subjectStr.toLowerCase();
-                const smartQuotes = [
-                    `A beautifully captured ${lowerSubject}.`,
-                    `Focusing on the details: ${subjectStr}.`,
-                    `The simple beauty of a ${lowerSubject}.`,
-                    `A perfect shot of a ${lowerSubject}.`
-                ];
-                quote = smartQuotes[Math.floor(Math.random() * smartQuotes.length)];
-            } else if (locStr) {
-                quote = `Looking back at ${locStr}.`;
-            }
-            
             const elQuote = document.getElementById('hero-quote');
-            const elMeta = document.querySelector('.hero-meta');
+            const elMeta = document.querySelector('.hero-meta') || document.getElementById('hero-meta');
             
             if (elQuote) elQuote.style.opacity = '0';
             if (elMeta) elMeta.style.opacity = '0';
             
             setTimeout(() => {
-                if(elQuote) elQuote.innerText = quote;
-                
-                const elLoc = document.getElementById('hero-location');
-                if(elLoc) elLoc.innerText = photo.location || 'Unknown Location';
-                
-                let dateStr = 'Unknown Date';
-                if (photo.date) {
-                    const d = new Date(photo.date);
-                    if (!isNaN(d.getTime())) {
-                        dateStr = d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-                    }
+                if (elQuote) {
+                    elQuote.innerText = quote;
+                    elQuote.style.opacity = '';
                 }
-                const elDate = document.getElementById('hero-date');
-                if(elDate) elDate.innerText = dateStr;
                 
-                if (elQuote) elQuote.style.opacity = '';
-                if (elMeta) elMeta.style.opacity = '';
+                if (elMeta) {
+                    // "dont show location if theres no location information"
+                    if (cleanLoc && cleanDate) {
+                        elMeta.innerHTML = `
+                            <i data-lucide="map-pin" style="width: 14px; height: 14px; margin-right: 5px; flex-shrink: 0;"></i>
+                            <span id="hero-location">${cleanLoc}</span>
+                            <span class="hero-meta-dot" style="margin: 0 8px; opacity: 0.5;">·</span>
+                            <span id="hero-date">${cleanDate}</span>
+                        `;
+                        elMeta.style.display = 'flex';
+                    } else if (cleanLoc) {
+                        elMeta.innerHTML = `
+                            <i data-lucide="map-pin" style="width: 14px; height: 14px; margin-right: 5px; flex-shrink: 0;"></i>
+                            <span id="hero-location">${cleanLoc}</span>
+                        `;
+                        elMeta.style.display = 'flex';
+                    } else if (cleanDate) {
+                        elMeta.innerHTML = `
+                            <i data-lucide="calendar" style="width: 13px; height: 13px; margin-right: 5px; flex-shrink: 0;"></i>
+                            <span id="hero-date">${cleanDate}</span>
+                        `;
+                        elMeta.style.display = 'flex';
+                    } else {
+                        // Neither location nor date exists
+                        elMeta.innerHTML = '';
+                        elMeta.style.display = 'none';
+                    }
+                    
+                    if (window.lucide && lucide.createIcons) {
+                        lucide.createIcons({ root: elMeta });
+                    }
+                    elMeta.style.opacity = '';
+                }
             }, 500);
 
             const btn = document.getElementById('hero-lightbox-btn');
@@ -138,7 +371,7 @@ const initWelcomeHero = async () => {
                     if (typeof state !== 'undefined') {
                         state.lightboxPhotos = photos.map(p => ({
                             path: p.path,
-                            date_taken: p.date_taken,
+                            date_taken: p.date_taken || p.date,
                             file_type: p.file_type || (p.path.match(/\.(mp4|mov|avi|mkv|webm)$/i) ? 'MP4' : 'JPG')
                         }));
                     }
