@@ -2,4 +2,8 @@
 cd /d "%~dp0"
 echo Checking for updates...
 git pull
-start pythonw app.py --bridge
+if exist "Project Gallery One.exe" (
+    start "" "Project Gallery One.exe"
+) else (
+    cargo run --release
+)

@@ -1,24 +1,16 @@
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
+# Rust
+/target/
+**/*.rs.bk
+*.pdb
 
-# Virtual environment
-.venv/
-venv/
-env/
-
-# Cache
+# Cache & Databases
 .cache/
+*.db
 
 # OS junk
 .DS_Store
 Thumbs.db
 *.lnk
-
-# Local databases
-*.db
 
 # Logs
 *.log
@@ -31,15 +23,6 @@ tools/
 # Secrets
 .env
 
-# User data and cache mapping files
-all_possible_paths_hash_map.json
-hash_to_path.json
-
-# Backup files
+# Backup & archives
 *.bak
-
-build/
-dist/
-*.spec
 *.zip
-

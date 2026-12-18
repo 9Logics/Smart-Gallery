@@ -4,11 +4,11 @@
 
 **A self-hosted, Google Photos-style gallery for your local photo and video library.**
 
-Built with Python + Flask · AI-Powered Face & Scene Recognition · Zero Cloud Dependencies
+Built with Rust + Axum + WebView2 · Native ONNX AI (YuNet, SFace, CLIP) · Zero Cloud Dependencies
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11+-yellow.svg)](https://www.python.org/)
-[![Flask](https://img.shields.io/badge/Flask-3.0-green.svg)](https://flask.palletsprojects.com/)
+[![Rust](https://img.shields.io/badge/Rust-2021-orange.svg)](https://www.rust-lang.org/)
+[![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-2.0-blue.svg)](https://onnxruntime.ai/)
 
 </div>
 
@@ -129,61 +129,44 @@ Built with Python + Flask · AI-Powered Face & Scene Recognition · Zero Cloud D
 
 | Layer | Technology |
 |-------|-----------|
-| **Backend** | Python 3.11+, Flask 3.0 |
-| **Database** | SQLite (zero-config, file-based) |
-| **Frontend** | Vanilla HTML/CSS/JS, Lucide Icons, Google Fonts (Inter, Outfit) |
-| **Face Detection** | OpenCV DNN — YuNet ONNX |
-| **Face Recognition** | OpenCV DNN — SFace ONNX |
-| **Scene Classification** | OpenCV DNN — MobileNetV2 ONNX |
-| **Image Processing** | Pillow, pillow-heif, OpenCV |
+| **Desktop & Backend** | Rust (Tokio + Axum + Tao + Wry WebView2) |
+| **Database** | SQLite (WAL mode + FTS5 full-text search) |
+| **Frontend** | Vanilla HTML/CSS/JS, MiniJinja Templates, Lucide Icons |
+| **Face Detection** | ONNX Runtime — YuNet ONNX |
+| **Face Recognition** | ONNX Runtime — SFace ONNX |
+| **Semantic Search & Tagging** | ONNX Runtime — CLIP ViT-B/32 (Vision + Pure-Rust BPE Text) |
+| **Image & Video Processing** | `image`, `nom-exif`, `img-parts`, bundled `ffmpeg`/`ffprobe` |
 | **Maps** | Leaflet.js + OpenStreetMap |
-| **PWA** | Service Worker + Web App Manifest |
 
-All AI models are downloaded automatically on first run. **No API keys, no cloud services, no subscriptions.**
+All AI models and media tools are bundled locally in `assets/`. **No API keys, no cloud services, no Python installation required.**
 
 ---
 
 ## 🚀 Getting Started
 
-### Prerequisites
-
-- **Python 3.11+** — https://www.python.org/downloads/
-- **Windows** — Currently optimized for Windows (Linux/macOS may work with minor tweaks)
-
 ### Quick Start (Windows)
 
-The easiest way to get started is to double-click the setup script:
+Run the pre-built desktop binary directly or pull latest updates and launch via:
 
 ```
-setup.bat
+Start Project Gallery One.bat
 ```
 
-This will automatically:
-1. Create a Python virtual environment (`.venv`)
-2. Install all dependencies from `requirements.txt`
-3. Start the Flask server
-4. Open the app at **http://127.0.0.1:5000**
+Or double-click `Project Gallery One.exe` directly.
 
-### Manual Setup
+### Building from Source
 
 ```bash
-# Clone the repository
-git clone https://github.com/9Logics/Project-Gallery-One.git
-cd Project-Gallery-One
+# Clone the repository (requires Git LFS for prebuilt exe & ONNX models)
+git clone https://github.com/9Logics/Smart-Gallery.git
+cd Smart-Gallery
 
-# Create and activate a virtual environment
-python -m venv .venv
-.venv\Scripts\activate        # Windows
-# source .venv/bin/activate   # macOS/Linux
+# Run unit & ONNX inference tests
+cargo test
 
-# Install dependencies
-pip install -r requirements.txt
-
-# Start the server
-python app.py
+# Build release executable + update root Project Gallery One.exe
+compile_exe.bat
 ```
-
-Then open **http://127.0.0.1:5000** in your browser.
 
 ### First-Time Setup
 
@@ -197,44 +180,38 @@ Then open **http://127.0.0.1:5000** in your browser.
 ## 📁 Project Structure
 
 ```
-Project-Gallery-One/
-├── app.py                    # Flask backend — all API routes & business logic
-├── face_processor.py         # YuNet face detection + SFace recognition
-├── scene_classifier.py       # MobileNetV2 scene classification + blur detection
-├── setup.bat                 # One-click Windows setup script
-├── requirements.txt          # Python dependencies
+Project Gallery One/
+├── Cargo.toml                # Rust manifest & dependencies
+├── Cargo.lock                # Reproducible dependency lockfile
+├── Project Gallery One.exe   # Native Windows WebView2 desktop binary (Git LFS)
+├── DirectML.dll              # DirectML runtime dependency (Git LFS)
+├── Start Project Gallery One.bat
+├── compile_exe.bat           # Builds --release and updates Project Gallery One.exe
 ├── LICENSE                   # MIT License
 │
-├── templates/
-│   └── index.html            # Single-page application HTML
+├── src/
+│   ├── main.rs               # Desktop shell (Tao + Wry WebView2, single-instance, tray/trash purge)
+│   ├── config.rs             # Paths, models, FFmpeg/FFprobe, cache resolution
+│   ├── app_state.rs          # Scan queue, hero cache, API cache, lazy AI engines
+│   ├── ai/                   # YuNet + SFace, DBSCAN clustering, CLIP Vision/Text & pure-Rust BPE
+│   ├── api/                  # Axum REST endpoints (~65 routes)
+│   ├── db/                   # SQLite WAL + FTS5 schema, matchers, smart date parser, queries
+│   └── media/                # Phased parallel scanner, HEIC/EXIF/video/dHash, Nominatim geocoding
 │
-├── static/
-│   ├── style.css             # All application styles
-│   ├── manifest.json         # PWA manifest
-│   ├── sw.js                 # Service worker
-│   ├── icons/                # PWA icons (192px, 512px)
-│   ├── images/               # Default hero background images
-│   └── js/
-│       ├── core.js           # Main application logic, state, and event handling
-│       └── views/
-│           ├── memories.js   # Welcome hero + memories carousel
-│           ├── photos.js     # Photo grid rendering & virtual scrolling
-│           ├── albums.js     # Album management UI
-│           ├── people.js     # People grid & face management
-│           ├── places.js     # Places cards & map integration
-│           ├── duplicates.js # Duplicate detection & resolution UI
-│           ├── stats.js      # Statistics dashboard & charts
-│           └── trash.js      # Trash management UI
+├── ui/
+│   ├── templates/            # MiniJinja HTML templates & view partials
+│   └── static/               # CSS, JS views, icons, Leaflet assets
+│
+├── assets/
+│   ├── bin/                  # Bundled ffmpeg.exe & ffprobe.exe
+│   └── models/               # YuNet, SFace, CLIP Vision/Text quantized ONNX + tokenizer.json
 │
 └── .cache/                   # Auto-generated (gitignored)
-    ├── gallery.db            # SQLite database
-    ├── thumbnails/           # Cached 300px thumbnails
-    ├── scene_cache.json      # Scene classification results
-    └── models/               # Auto-downloaded ONNX models
-        ├── face_detection_yunet_2023mar.onnx
-        ├── face_recognition_sface_2021dec.onnx
-        ├── mobilenetv2-7.onnx
-        └── imagenet_classes.txt
+    ├── gallery.db            # SQLite database (WAL mode + FTS5)
+    ├── thumbnails/           # Cached 360px WebP thumbnails
+    ├── hero_cache.json       # Cached hero aesthetic scores
+    ├── window_state.json     # Remembered desktop window geometry
+    └── webview_data_rust/    # Persistent WebView2 profile/cache
 ```
 
 ---
@@ -257,15 +234,15 @@ Project Gallery One uses SQLite with the following tables:
 
 ## 🤖 AI Models
 
-All models run **locally** via OpenCV's DNN module — no internet required after first download.
+All models run **locally** via embedded ONNX Runtime (`ort`) — zero Python or cloud dependencies.
 
 | Model | Purpose | Size |
 |-------|---------|------|
-| **YuNet** | Face detection — locates faces in photos and video frames | ~230 KB |
-| **SFace** | Face recognition — generates 128-D embeddings for clustering | ~37 MB |
-| **MobileNetV2** | Scene classification — identifies landscapes, animals, flowers | ~14 MB |
+| **YuNet** (`face_detection_yunet_2023mar.onnx`) | Face detection — locates faces in photos and video thumbnails | ~230 KB |
+| **SFace** (`face_recognition_sface_2021dec.onnx`) | Face recognition — 128-D embeddings for DBSCAN clustering | ~37 MB |
+| **CLIP ViT-B/32 Vision & Text (Quantized)** | Semantic search, 80-tag object tagging, & hero scene filtering | ~146 MB |
 
-Models are automatically downloaded from GitHub on first launch and cached in `.cache/models/`.
+Models and FFmpeg/FFprobe binaries live in `assets/` (tracked via Git LFS).
 
 ---
 

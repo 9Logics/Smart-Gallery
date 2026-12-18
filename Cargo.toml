@@ -1,0 +1,56 @@
+[package]
+name = "project-gallery-one"
+version = "2.0.0"
+edition = "2021"
+
+[dependencies]
+# Async runtime & Web Server
+tokio = { version = "1.38", features = ["full"] }
+axum = { version = "0.7", features = ["multipart"] }
+tower = { version = "0.4", features = ["util"] }
+tower-http = { version = "0.5", features = ["cors", "fs", "trace"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+minijinja = { version = "2.0", features = ["loader"] }
+
+# Database
+rusqlite = { version = "0.31", features = ["bundled", "blob", "functions", "backup"] }
+r2d2 = "0.8"
+r2d2_sqlite = "0.24"
+
+# Media & Parallel Processing
+rayon = "1.10"
+walkdir = "2.5"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "tiff", "gif"] }
+nom-exif = "2.0"
+img-parts = "0.3"
+mime_guess = "2.0"
+
+# AI & Computer Vision (ONNX Runtime)
+ort = { version = "2.0.0-rc.10", features = ["ndarray"] }
+ndarray = "0.17"
+
+# Utilities & OS Integration
+chrono = { version = "0.4", features = ["serde"] }
+zip = { version = "2.1", default-features = false, features = ["deflate"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+anyhow = "1.0"
+thiserror = "1.0"
+open = "5.3"
+uuid = { version = "1.8", features = ["v4"] }
+regex = "1.10"
+rand = "0.8"
+ureq = { version = "2.10", features = ["json"] }
+rfd = "0.15"
+trash = "5.0"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Desktop WebView window
+wry = "0.41"
+tao = "0.28"
