@@ -85,8 +85,8 @@
     
     
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="/static/style.css?v=407">
-    <link rel="stylesheet" href="/static/select_modernizer.css?v=407">
+    <link rel="stylesheet" href="/static/style.css?v=411">
+    <link rel="stylesheet" href="/static/select_modernizer.css?v=411">
 
     <!-- Phase 1: High-End UI Libraries -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
@@ -619,9 +619,8 @@
         <script src="/static/js/ui_modals.js?v=407"></script>
     <script src="/static/js/ui_drawing.js?v=407"></script>
     <script src="/static/js/ai_training.js?v=407"></script>
-    <script src="/static/js/views/stats_heatmap.js?v=407"></script>
-    <script src="/static/js/recap_player.js?v=407"></script>
-    <script src="/static/js/core.js?v=407"></script>
+    <script src="/static/js/views/stats_heatmap.js?v=410"></script>
+    <script src="/static/js/core.js?v=410"></script>
     <script src="/static/js/story_viewer.js?v=409"></script>
     <script src="/static/js/lightbox.js?v=409"></script>
     <script src="/static/js/views/photos.js?v=409"></script>
@@ -629,10 +628,10 @@
     <script src="/static/js/views/people.js?v=409"></script>
     <script src="/static/js/views/places.js?v=409"></script>
     <script src="/static/js/views/memories.js?v=409"></script>
-    <script src="/static/js/views/stats.js?v=409"></script>
+    <script src="/static/js/views/stats.js?v=411"></script>
     <script src="/static/js/views/duplicates.js?v=409"></script>
     <script src="/static/js/views/trash.js?v=409"></script>
-        <script src="/static/js/views/settings.js?v=409"></script>
+        <script src="/static/js/views/settings.js?v=410"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
@@ -921,264 +920,6 @@
             </div>
         </div>
     </div>
-
-    <!-- STORY MODE / RECAP TRIGGER -->
-    <div class="recap-trigger" id="recap-trigger" onclick="toggleRecap()">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
-        <div class="recap-glow"></div>
-    </div>
-
-    <!-- STORY MODE / RECAP CONTAINER -->
-    <div class="recap-container" id="recap-container">
-        <div class="recap-close" onclick="toggleRecap()">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </div>
-        
-        <!-- Sleek Dashboard Preloader -->
-        <div class="sleek-preloader" id="pixel-preloader">
-            <div class="sleek-backdrop-blur"></div>
-            <div class="sleek-word-wrapper">
-                <div class="sleek-word" id="pixel-counter">CURATING</div>
-            </div>
-            <div class="sleek-progress-bar">
-                <div class="sleek-progress-fill" id="pixel-grid"></div>
-            </div>
-        </div>
-
-        <!-- Skiper27: Rolling Text -->
-        <h1 class="siena-layer rolling-text-title" data-depth="40" id="recap-title"></h1>
-        
-        <!-- Rewind Options Cards -->
-        <div class="rewind-dashboard" id="rewind-dashboard">
-            <div id="beta-marker" style="position: absolute; top: 20px; right: 20px; background: #FF3B30; color: white; padding: 6px 12px; border-radius: 20px; font-weight: 800; font-size: 14px; letter-spacing: 1px; z-index: 100; box-shadow: 0 4px 12px rgba(255, 59, 48, 0.4); text-transform: uppercase;">BETA</div>
-            <!-- Hero: Current Year Recap -->
-            <div class="rewind-hero-card" id="rewind-hero-card">
-                <div class="hero-bg-container" id="hero-bg-container"></div>
-                <div class="hero-overlay">
-                    <h3 id="recap-hero-year-title"></h3>
-                    <p>Your entire year in a cinematic journey</p>
-                    <button class="btn btn-primary rewind-play-btn" style="display:flex;align-items:center;gap:12px;"><i data-lucide="play" style="width:20px;height:20px;fill:currentColor;"></i> Play Rewind</button>
-                </div>
-            </div>
-            
-            <div class="rewind-section-group">
-                <!-- Monthly Row -->
-                <div class="rewind-section">
-                    <h4>Monthly Rewinds</h4>
-                    <div class="rewind-row" id="monthly-row">
-                        <!-- Populated dynamically via JS -->
-                    </div>
-                </div>
-
-                <!-- Past Years Row -->
-                <div class="rewind-section">
-                    <h4>Past Years</h4>
-                    <div class="rewind-row" id="past-row">
-                        <!-- Populated dynamically via JS -->
-                    </div>
-                </div>
-            </div>
-        </div>
-</div>
-    </div>
-
-    <script>
-        function toggleRecap() {
-            const body = document.body;
-            body.classList.toggle('recap-active');
-            
-            if (body.classList.contains('recap-active')) {
-                // Set up Sleek Dashboard Preloader
-                const preloader = document.getElementById('pixel-preloader');
-                const wordEl = document.getElementById('pixel-counter');
-                const progressEl = document.getElementById('pixel-grid');
-                
-                preloader.style.opacity = '0';
-                preloader.style.display = 'flex';
-                progressEl.style.width = '0%';
-                
-                // Force reflow so transition works from display: none
-                void preloader.offsetWidth;
-                preloader.style.opacity = '1';
-                
-                
-
-                // Set up Skiper27 Rolling Text
-                const title = document.getElementById('recap-title');
-                title.innerHTML = '';
-                title.classList.remove('revealed');
-                
-                const text = "Your Rewinds"; // We rely on font-display without uppercase now
-                text.split('').forEach((char, i) => {
-                    const wrapper = document.createElement('span');
-                    wrapper.className = 'roll-char-wrap';
-                    
-                    const inner = document.createElement('span');
-                    inner.className = 'roll-char';
-                    inner.innerText = char === ' ' ? '\u00A0' : char;
-                    // Custom speed: 0.05 delay between letters
-                    inner.style.transitionDelay = (i * 0.05) + 's';
-                    
-                    wrapper.appendChild(inner);
-                    title.appendChild(wrapper);
-                });
-
-                // Simulate Loading
-                const loadingWords = ["GATHERING", "ANALYZING", "CURATING", "MAPPING", "READY."];
-                let wIndex = 0;
-                let count = 0;
-                wordEl.innerText = loadingWords[0];
-                
-                // GSAP word change animation
-                if (window.gsap) gsap.fromTo(wordEl, { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" });
-
-                const wordInterval = setInterval(() => {
-                    wIndex++;
-                    if (wIndex >= loadingWords.length - 1) {
-                        clearInterval(wordInterval);
-                    } else {
-                        if (window.gsap) {
-                            gsap.fromTo(wordEl, { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" });
-                        }
-                        wordEl.innerText = loadingWords[wIndex];
-                    }
-                }, 400);
-
-                const interval = setInterval(() => {
-                    count += Math.random() * 12 + 5;
-                    if (count >= 100) {
-                        count = 100;
-                        clearInterval(interval);
-                        clearInterval(wordInterval);
-                        
-                        wordEl.innerText = loadingWords[loadingWords.length - 1]; // "READY."
-                        progressEl.style.width = '100%';
-                        
-                        title.classList.add('revealed');
-                        
-                        setTimeout(() => {
-                            if (window.gsap) {
-                                gsap.to(preloader, { opacity: 0, duration: 0.8, onComplete: () => {
-                                    preloader.style.display = 'none';
-                                }});
-                            } else {
-                                preloader.style.opacity = '0';
-                                setTimeout(() => preloader.style.display = 'none', 800);
-                            }
-                            
-                            setTimeout(() => {
-                                document.getElementById('recap-container').classList.add('options-active');
-                                document.getElementById('rewind-dashboard').classList.add('active');
-                            }, 500);
-                        }, 400);
-                    } else {
-                        progressEl.style.width = count + '%';
-                    }
-                }, 100);
-            } else {
-                document.getElementById('recap-container').classList.remove('options-active');
-                document.getElementById('rewind-dashboard').classList.remove('active');
-                const preloader = document.getElementById('pixel-preloader');
-                if (preloader) {
-                    preloader.style.opacity = '0';
-                    setTimeout(() => preloader.style.display = 'none', 500);
-                }
-            }
-        }
-    </script>
-
-    <!-- RECAP PLAYER OVERLAY -->
-    <div id="recap-player-overlay" class="hidden">
-        
-        <!-- SVG Filter for Gooey Theme -->
-        <svg style="position: absolute; width: 0; height: 0; pointer-events: none;">
-            <defs>
-                <filter id="recap-goo">
-                    <feGaussianBlur in="SourceGraphic" stdDeviation="40" result="blur"></feGaussianBlur>
-                    <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 50 -20" result="goo"></feColorMatrix>
-                    <feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite>
-                </filter>
-            </defs>
-        </svg>
-        <div class="recap-backdrop" id="recap-backdrop"></div>
-        <div id="m3-aurora-canvas">
-    <div class="m3-aurora-container">
-        <div class="m3-aurora-blob color-1"></div>
-        <div class="m3-aurora-blob color-2"></div>
-        <div class="m3-aurora-blob color-3"></div>
-    </div>
-    <div class="m3-aurora-noise"></div>
-</div>
-          <div class="parallax-gallery-container" id="recap-parallax-gallery"></div>
-
-        
-        <div id="recap-preloader" class="recap-preloader-screen">
-            <div class="box-preloader-container">
-                <div class="box-3d">
-                    <div class="box-face front"></div>
-                    <div class="box-face back"></div>
-                    <div class="box-face right"></div>
-                    <div class="box-face left"></div>
-                    <div class="box-face top"></div>
-                    <div class="box-face bottom"></div>
-                </div>
-            </div>
-            <div class="preloader-text">Building Journey...</div>
-        </div>
-        
-        
-        <!-- Dynamic Slide Transition Layer -->
-        <div id="recap-slide-transition" style="position: absolute; inset: 0; pointer-events: none; z-index: 10001; display: none;"></div>
-        
-        <div id="recap-slides-container" class="hidden">
-
-            <div class="m3-expressive-shapes">
-                <div class="m3-shape shape-1"></div>
-                <div class="m3-shape shape-2"></div>
-            </div>
-
-                        <div class="recap-slide siena-depth" id="slide-montage">
-                <div id="montage-container" class="siena-layer" data-depth="50"></div>
-            </div>
-            
-            <div class="recap-slide siena-depth" id="slide-intro">
-                <h1 class="siena-layer" data-depth="40" id="recap-ai-comment"></h1>
-            </div>
-            <div class="recap-slide siena-depth" id="slide-stats">
-                <h2 class="siena-layer" data-depth="20">You captured</h2>
-                <div class="number-flow-wrapper" id="recap-stat-photos">0</div>
-                <p>Photos</p>
-                <h2 class="siena-layer" data-depth="20">and</h2>
-                <div class="number-flow-wrapper" id="recap-stat-videos">0</div>
-                <p>Videos</p>
-            </div>
-            <div class="recap-slide siena-depth" id="slide-person" style="display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2vh;">
-                <h2 class="siena-layer" data-depth="20" style="position: relative !important; margin: 0 !important; font-size: 5vh !important; line-height: 1 !important; z-index: 100;">YOU SPENT THE MOST TIME WITH</h2>
-                <div id="person-photos-fan" class="siena-layer" data-depth="50" style="position: relative !important; width: 100vw; height: 50vh; display: flex; justify-content: center; align-items: center; margin: 0 !important; z-index: 50;"></div>
-                <h1 class="siena-layer" data-depth="70" id="recap-stat-person" style="position: relative !important; margin: 0 !important; font-size: 6vh !important; line-height: 1 !important; z-index: 100;"></h1>
-            </div>
-                        <div class="recap-slide siena-depth" id="slide-top-places">
-                <h1 class="siena-layer places-master-title" data-depth="40">YOUR EPIC JOURNEYS</h1>
-                <div class="places-accordion-container siena-layer" data-depth="20" id="places-accordion">
-                    <!-- Injected by JS -->
-                </div>
-            </div>
-        </div>
-        
-        <div class="recap-bottom-controls">
-            <button class="recap-nav-btn" onclick="prevRecapSlide()">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                Previous
-            </button>
-            <button class="recap-nav-btn" onclick="nextRecapSlide()">
-                Next
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-            </button>
-        </div>
-        <div class="recap-close" onclick="closeRecapPlayer()">✕</div>
-    </div>
-    <!-- Modularized Dashboard Logic -->
-    <script src="/static/js/recap_dashboard.js?v=407"></script>
 </body>
 
 

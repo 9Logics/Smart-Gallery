@@ -577,9 +577,12 @@ def api_memories_curated():
             'height': row[5], 'phash': row[6]}
     c.execute(
         """
-        SELECT id, name, cover_photo_path 
-        FROM albums 
-        WHERE cover_photo_path IS NOT NULL 
+        SELECT a.id, a.name, COALESCE(
+            (SELECT p.path FROM photos p WHERE p.path = a.cover_photo_path AND p.trashed_at IS NULL AND p.archived_at IS NULL),
+            (SELECT p.path FROM album_photos ap JOIN photos p ON ap.photo_path = p.path WHERE ap.album_id = a.id AND p.trashed_at IS NULL AND p.archived_at IS NULL LIMIT 1)
+        ) as valid_cover
+        FROM albums a
+        WHERE valid_cover IS NOT NULL
         ORDER BY RANDOM() LIMIT 1
     """
         )
@@ -631,6 +634,8 @@ def api_memories_curated():
             SELECT p.id 
             FROM people p
             JOIN faces f ON f.person_id = p.id
+            JOIN photos ph ON ph.path = f.photo_path
+            WHERE ph.trashed_at IS NULL AND ph.archived_at IS NULL
             GROUP BY p.id
             ORDER BY count(*) DESC
             LIMIT 1
@@ -643,11 +648,15 @@ def api_memories_curated():
             """
             SELECT p.id, p.name, p.cover_face_id,
                    (SELECT count(*) FROM faces f1 JOIN faces f2 ON f1.photo_path = f2.photo_path 
-                    WHERE f1.person_id = p.id AND f2.person_id = ?) as shared_count,
+                    JOIN photos ph1 ON ph1.path = f1.photo_path
+                    WHERE f1.person_id = p.id AND f2.person_id = ?
+                      AND ph1.trashed_at IS NULL AND ph1.archived_at IS NULL) as shared_count,
                    count(f.id) as total_count
             FROM people p
             JOIN faces f ON f.person_id = p.id
+            JOIN photos ph ON ph.path = f.photo_path
             WHERE p.id != ? AND p.name IS NOT NULL AND p.name NOT LIKE 'Person %'
+              AND ph.trashed_at IS NULL AND ph.archived_at IS NULL
             GROUP BY p.id
             HAVING count(f.id) >= 3 AND shared_count > 0
             ORDER BY RANDOM() LIMIT 1
@@ -662,7 +671,9 @@ def api_memories_curated():
                        count(f.id) as total_count
                 FROM people p
                 JOIN faces f ON f.person_id = p.id
+                JOIN photos ph ON ph.path = f.photo_path
                 WHERE p.id != ? AND p.name IS NOT NULL AND p.name NOT LIKE 'Person %'
+                  AND ph.trashed_at IS NULL AND ph.archived_at IS NULL
                 GROUP BY p.id
                 HAVING count(f.id) >= 3
                 ORDER BY RANDOM() LIMIT 1
@@ -671,12 +682,28 @@ def api_memories_curated():
             person = c.fetchone()
         if person:
             pid, pname, pcover, pshared, ptotal = person
+            if pcover:
+                c.execute("""
+                    SELECT f.id FROM faces f
+                    JOIN photos ph ON ph.path = f.photo_path
+                    WHERE f.id = ? AND ph.trashed_at IS NULL AND ph.archived_at IS NULL
+                """, (pcover,))
+                if not c.fetchone():
+                    c.execute("""
+                        SELECT f.id FROM faces f
+                        JOIN photos ph ON ph.path = f.photo_path
+                        WHERE f.person_id = ? AND ph.trashed_at IS NULL AND ph.archived_at IS NULL
+                        LIMIT 1
+                    """, (pid,))
+                    cov_f = c.fetchone()
+                    pcover = cov_f[0] if cov_f else None
+
             c.execute(
                 """
                 SELECT ph.path, ph.date_taken, ph.file_type
                 FROM photos ph
                 JOIN faces f ON f.photo_path = ph.path
-                WHERE f.person_id = ? AND ph.trashed_at IS NULL
+                WHERE f.person_id = ? AND ph.trashed_at IS NULL AND ph.archived_at IS NULL
                 ORDER BY RANDOM() LIMIT 10
             """
                 , (pid,))
@@ -688,7 +715,7 @@ def api_memories_curated():
                 FROM photos ph
                 JOIN faces f1 ON f1.photo_path = ph.path
                 JOIN faces f2 ON f2.photo_path = ph.path
-                WHERE f1.person_id = ? AND f2.person_id = ? AND ph.trashed_at IS NULL
+                WHERE f1.person_id = ? AND f2.person_id = ? AND ph.trashed_at IS NULL AND ph.archived_at IS NULL
                 ORDER BY RANDOM() LIMIT 10
             """
                 , (pid, me_id))
@@ -710,7 +737,7 @@ def api_memories():
         """
         SELECT path as file_path, file_type, date_taken, size, width, height, hash as phash
         FROM photos
-        WHERE substr(date_taken, 6, 5) = ? AND trashed_at IS NULL
+        WHERE substr(date_taken, 6, 5) = ? AND trashed_at IS NULL AND archived_at IS NULL
         ORDER BY date_taken DESC
     """
         , (today_mm_dd,))
@@ -768,7 +795,7 @@ def api_memories_welcome():
                 SELECT p.path as file_path
                 FROM photos p
                 JOIN album_photos ap ON p.path = ap.photo_path
-                WHERE ap.album_id = ? AND p.trashed_at IS NULL
+                WHERE ap.album_id = ? AND p.trashed_at IS NULL AND p.archived_at IS NULL
                   AND p.path NOT IN (SELECT photo_path FROM faces)
                 ORDER BY RANDOM() LIMIT 50
             """
@@ -921,23 +948,46 @@ def api_memories_collections():
             'file_type': row[1], 'date_taken': row[2]}]})
     c.execute(
         """
-        SELECT id, name, cover_photo_path 
-        FROM albums 
-        WHERE cover_photo_path IS NOT NULL 
+        SELECT a.id, a.name
+        FROM albums a
+        JOIN album_photos ap ON a.id = ap.album_id
+        JOIN photos p ON ap.photo_path = p.path
+        WHERE p.trashed_at IS NULL AND p.archived_at IS NULL
+        GROUP BY a.id
         ORDER BY RANDOM() LIMIT 1
     """
         )
     row = c.fetchone()
     if row:
+        album_id, album_name = row[0], row[1]
         c.execute(
-            'SELECT path, file_type, date_taken FROM photos JOIN album_photos ON photos.path = album_photos.photo_path WHERE album_id = ? LIMIT 10'
-            , (row[0],))
+            """
+            SELECT p.path, p.file_type, p.date_taken 
+            FROM photos p 
+            JOIN album_photos ap ON p.path = ap.photo_path 
+            WHERE ap.album_id = ? 
+              AND p.trashed_at IS NULL 
+              AND p.archived_at IS NULL 
+            LIMIT 15
+            """
+            , (album_id,))
         album_photos = [{'file_path': r[0], 'file_type': r[1], 'date_taken':
             r[2]} for r in c.fetchall()]
         if album_photos:
-            collections.append({'type': 'album_pick', 'title': row[1],
-                'subtitle': 'From your albums', 'cover_photo': row[2],
-                'photos': album_photos, 'album_id': row[0]})
+            c.execute("SELECT cover_photo_path FROM albums WHERE id = ?", (album_id,))
+            cov_row = c.fetchone()
+            preferred_cover = cov_row[0] if cov_row else None
+            cover_photo = None
+            if preferred_cover:
+                c.execute("SELECT path FROM photos WHERE path = ? AND trashed_at IS NULL AND archived_at IS NULL", (preferred_cover,))
+                if c.fetchone():
+                    cover_photo = preferred_cover
+            if not cover_photo:
+                cover_photo = album_photos[0]['file_path']
+
+            collections.append({'type': 'album_pick', 'title': album_name,
+                'subtitle': 'From your albums', 'cover_photo': cover_photo,
+                'photos': album_photos, 'album_id': album_id})
     c.execute(
         """
         SELECT strftime('%Y-%m-%d', date_taken) as day
@@ -979,7 +1029,7 @@ def api_memories_collections():
         """
         SELECT path as file_path, file_type, date_taken
         FROM photos
-        WHERE substr(date_taken, 6, 5) = ? AND trashed_at IS NULL
+        WHERE substr(date_taken, 6, 5) = ? AND trashed_at IS NULL AND archived_at IS NULL
         ORDER BY date_taken DESC
         LIMIT 10
     """
@@ -1050,9 +1100,11 @@ def api_memories_collections():
         SELECT p.id, p.name 
         FROM people p
         JOIN faces f ON f.person_id = p.id
+        JOIN photos ph ON ph.path = f.photo_path
         WHERE p.name IS NOT NULL AND p.name NOT LIKE 'Person %' AND p.name != 'Me'
+          AND ph.trashed_at IS NULL AND ph.archived_at IS NULL
         GROUP BY p.id
-        HAVING count(f.id) >= 5
+        HAVING count(f.id) >= 3
         ORDER BY RANDOM() LIMIT 1
     """
         )
@@ -1064,7 +1116,7 @@ def api_memories_collections():
             SELECT ph.path, ph.file_type, ph.date_taken
             FROM photos ph
             JOIN faces f ON f.photo_path = ph.path
-            WHERE f.person_id = ? AND ph.trashed_at IS NULL
+            WHERE f.person_id = ? AND ph.trashed_at IS NULL AND ph.archived_at IS NULL
             ORDER BY RANDOM() LIMIT 15
         """
             , (pid,))

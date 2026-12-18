@@ -92,6 +92,19 @@ if __name__ == '__main__':
             return s.connect_ex(('127.0.0.1', port)) == 0
 
     if args.bridge:
+        # Single-instance check: if Project Gallery One window already exists, bring it to front
+        try:
+            import ctypes
+            user32 = ctypes.windll.user32
+            hwnd = user32.FindWindowW(None, "Project Gallery One")
+            if hwnd:
+                user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                user32.SetForegroundWindow(hwnd)
+                print("Project Gallery One is already running. Brought existing window to front.")
+                sys.exit(0)
+        except Exception:
+            pass
+
         print("Starting Native Bridge Mode...")
         import webview
         import json
@@ -119,8 +132,16 @@ if __name__ == '__main__':
         bridge_url = app
         bridge_port = PORT
         if is_port_in_use(PORT):
-            bridge_url = URL
-            bridge_port = None
+            try:
+                import urllib.request
+                with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/api/settings", timeout=1) as resp:
+                    if resp.status == 200:
+                        bridge_url = URL
+                        bridge_port = None
+                    else:
+                        bridge_port = find_free_port()
+            except Exception:
+                bridge_port = find_free_port()
 
         kwargs = {
             'title': 'Project Gallery One',
@@ -129,7 +150,8 @@ if __name__ == '__main__':
             'width': w,
             'height': h,
             'min_size': (800, 600),
-            'maximized': is_max
+            'maximized': is_max,
+            'background_color': '#0b0c0e'
         }
         if bridge_port:
             kwargs['http_port'] = bridge_port
@@ -185,7 +207,7 @@ if __name__ == '__main__':
         import threading
         threading.Thread(target=state_poller, daemon=True).start()
         
-        webview_storage = os.path.join(CACHE_DIR, 'webview_data')
+        webview_storage = os.path.join(CACHE_DIR, 'webview_data' if bridge_port in (PORT, None) else f'webview_data_{bridge_port}')
         os.makedirs(webview_storage, exist_ok=True)
         webview.start(debug=args.dev, private_mode=False, storage_path=webview_storage, http_port=bridge_port)
         sys.exit(0)

@@ -24,7 +24,7 @@ const initWelcomeHero = async () => {
     try {
         const res = await fetch('/api/memories/welcome');
         const data = await res.json();
-        const photos = data.photos;
+        const photos = (data.photos || []).filter(p => !p.archived_at && !p.is_archived);
         if (!photos || photos.length === 0) return;
         
         // Shuffle the AI photos so it varies across dashboard visits even with API caching
@@ -319,7 +319,7 @@ const createDynamicMemoryCard = (col, extraClass = '') => {
     const progressContainer = document.createElement('div');
     progressContainer.className = 'memory-progress-bar-container';
     
-    const items = col.photos || [];
+    const items = (col.photos || []).filter(p => !p.archived_at && !p.is_archived);
     const segments = [];
     
     const showDivided = items.length <= 15 && items.length > 1;
@@ -529,7 +529,7 @@ const createDynamicMemoryCard = (col, extraClass = '') => {
                 storyData = [{
                     title: col.title,
                     subtitle: col.subtitle,
-                    photos: (col.photos || []).map(p => ({ ...p, path: p.file_path || p.path }))
+                    photos: items.map(p => ({ ...p, path: p.file_path || p.path }))
                 }];
                 clickIndex = 0;
             }
@@ -541,7 +541,7 @@ const createDynamicMemoryCard = (col, extraClass = '') => {
     wrapper._storyData = {
         title: col.title,
         subtitle: col.subtitle,
-        photos: (col.photos || []).map(p => ({ ...p, path: p.file_path || p.path }))
+        photos: items.map(p => ({ ...p, path: p.file_path || p.path }))
     };
 
     const observer = new MutationObserver((mutations) => {
@@ -628,7 +628,16 @@ function loadMemories() {
             }
         }
 
-        const collections = collectionsData.collections || [];
+        const collections = (collectionsData.collections || []).map(col => {
+            const validPhotos = (col.photos || []).filter(p => !p.archived_at && !p.is_archived);
+            return {
+                ...col,
+                photos: validPhotos,
+                cover_photo: col.cover_photo && validPhotos.some(p => (p.file_path || p.path) === col.cover_photo)
+                    ? col.cover_photo
+                    : (validPhotos[0]?.file_path || validPhotos[0]?.path || col.cover_photo)
+            };
+        }).filter(col => col.photos && col.photos.length > 0);
         let currentPage = 0;
         const pageSize = 6;
         const totalPages = Math.ceil(collections.length / pageSize);
@@ -720,11 +729,12 @@ function loadMemories() {
             psRow.appendChild(statsTile);
 
             const addSpotlightCard = (title, items) => {
-                if (!items || items.length === 0) return;
+                const validItems = (items || []).filter(p => !p.archived_at && !p.is_archived);
+                if (!validItems || validItems.length === 0) return;
                 const col = {
                     title: title,
-                    subtitle: items.length + ' items',
-                    photos: items
+                    subtitle: validItems.length + ' items',
+                    photos: validItems
                 };
                 const card = createDynamicMemoryCard(col, 'spotlight-card wide-card');
                 psRow.appendChild(card);

@@ -2,4 +2,8 @@
 cd /d "%~dp0"
 echo Checking for updates...
 git pull
-start pythonw app.py --bridge
+if exist ".venv\Scripts\pythonw.exe" (
+    start "" ".venv\Scripts\pythonw.exe" app.py --bridge
+) else (
+    start "" pythonw app.py --bridge
+)

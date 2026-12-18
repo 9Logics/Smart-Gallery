@@ -34,7 +34,7 @@
                         </div>
 
                         <div id="recent-stats-container" class="stats-grid" style="margin-top: 16px;">
-                            <div class="stat-card" style="background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255,255,255,0.05);">
+                            <div class="stat-card">
                                 <h3 style="font-size: 14px; margin-bottom: 12px; color: var(--text-secondary);">LAST 3 MONTHS</h3>
                                 <div style="display: flex; flex-direction: column; gap: 8px;">
                                     <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -47,7 +47,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="stat-card" style="background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255,255,255,0.05);">
+                            <div class="stat-card">
                                 <h3 style="font-size: 14px; margin-bottom: 12px; color: var(--text-secondary);">THIS YEAR</h3>
                                 <div style="display: flex; flex-direction: column; gap: 8px;">
                                     <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -63,7 +63,7 @@
                         </div>
                         
                         <div class="storage-analysis-card">
-                            <h3 style="margin-top: 0; margin-bottom: 12px; font-size: 16px; color: #ffffff; font-weight: 500;">Storage Analysis</h3>
+                            <h3 style="margin-top: 0; margin-bottom: 12px; font-size: 16px; color: var(--text-main); font-weight: 500;">Storage Analysis</h3>
                             <div class="storage-bar-container" style="display: flex; width: 100%; height: 12px; background: var(--bg-deep); border-radius: 6px; overflow: hidden; margin-bottom: 12px;">
                                 <div id="storage-bar-photos" class="storage-bar-segment" style="width: 0%; background: var(--chart-photos); transition: width 0.5s ease;"></div>
                                 <div id="storage-bar-videos" class="storage-bar-segment" style="width: 0%; background: var(--chart-videos); transition: width 0.5s ease;"></div>
@@ -77,8 +77,10 @@
 
                         <div class="chart-card storage-trend-card" style="margin-bottom: 24px;">
                             <div class="chart-header" style="margin-bottom: 24px;">
-                                <h3 style="margin-top: 0; margin-bottom: 4px; font-size: 16px; color: #ffffff; font-weight: 500;">Storage Trend</h3>
-                                <span style="font-size: 13px; color: var(--text-secondary);">Historical total storage growth over time</span>
+                                <div style="display: flex; flex-direction: column; gap: 4px;">
+                                    <h3 style="margin: 0; font-size: 16px; color: var(--text-main); font-weight: 500;">Storage Trend</h3>
+                                    <span style="font-size: 13px; color: var(--text-secondary);">Historical total storage growth over time</span>
+                                </div>
                             </div>
                             
                             <!-- SVG Chart Container -->
@@ -96,7 +98,7 @@
                         <div class="chart-card">
                             <div class="chart-header">
                                 <h3>Media Added Frequency</h3>
-                                <div class="year-stepper" style="display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.05); padding: 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
+                                <div class="year-stepper" style="display: flex; align-items: center; gap: 8px; background: var(--bg-deep); padding: 4px; border-radius: 8px; border: 1px solid var(--border-color);">
                                     <button id="stats-year-prev" class="btn-icon" style="width: 28px; height: 28px; border-radius: 6px;"><i data-lucide="chevron-left" style="width:16px;height:16px;"></i></button>
                                     
                                     <div id="stats-year-display-container" style="cursor: pointer; width: 50px; text-align: center; font-weight: 600; font-size: 15px;">

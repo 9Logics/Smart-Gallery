@@ -17,8 +17,8 @@
     padding: 8px 12px;
     font-size: 13.5px;
     font-weight: 500;
-    color: var(--text-color);
-    background-color: #1e293b; /* Solid opaque color */
+    color: var(--text-main);
+    background-color: var(--card-bg);
     border: 1px solid var(--border-color);
     border-radius: 8px;
     cursor: pointer;
@@ -26,7 +26,7 @@
     min-width: 120px;
 }
 .custom-select-trigger:hover {
-    background-color: var(--bg-hover);
+    background-color: var(--hover-color);
     border-color: var(--accent-color);
 }
 .custom-select-trigger span {
@@ -48,7 +48,7 @@
 }
 .custom-select.open .custom-select-trigger {
     border-color: var(--accent-color);
-    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+    box-shadow: 0 0 0 2px rgba(var(--glass-rgb), 0.25);
 }
 .custom-select.open .custom-select-trigger .arrow {
     transform: rotate(180deg);
@@ -67,10 +67,10 @@
 .custom-select-options {
     position: absolute;
     display: block;
-    background-color: #1e293b; /* Solid opaque color */
+    background-color: var(--card-bg);
     border: 1px solid var(--border-color);
     border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    box-shadow: var(--shadow-main);
     z-index: 2147483647;
     opacity: 0;
     visibility: hidden;
@@ -86,14 +86,14 @@
 .custom-option {
     padding: 10px 12px;
     font-size: 13.5px;
-    color: var(--text-color);
+    color: var(--text-main);
     cursor: pointer;
     transition: background 0.15s;
 }
 .custom-option:hover {
-    background-color: var(--bg-hover);
+    background-color: var(--hover-color);
 }
 .custom-option.selected {
     background-color: var(--accent-color);
-    color: white;
+    color: #ffffff;
 }

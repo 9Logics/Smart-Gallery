@@ -533,13 +533,13 @@ function renderChart(yearlyData, targetYear) {
                 ${barsHtml}
             </div>
             
-            <div id="stats-heatmap-container" class="hidden" style="margin-top: 24px; margin-bottom: 24px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 24px;">
+            <div id="stats-heatmap-container" class="hidden" style="margin-top: 24px; margin-bottom: 24px; border-top: 1px solid var(--border-color); padding-top: 24px;">
                 <!-- JS injected calendar block grid -->
             </div>
             
             <div style="display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;">
                 <div class="custom-pie-container" style="flex: 1; min-width: 300px; flex-direction: column; text-align: center; gap: 20px;">
-                    <h4 style="margin:0; font-size: 16px; color: #fff;">Items Breakdown</h4>
+                    <h4 style="margin:0; font-size: 16px; color: var(--text-main);">Items Breakdown</h4>
                     <div class="custom-pie-chart" style="background: ${conicGradient}; margin: 0 auto;"></div>
                     <div class="pie-legend" style="align-items: center;">
                         <div class="pie-legend-item">
@@ -554,7 +554,7 @@ function renderChart(yearlyData, targetYear) {
                 </div>
                 
                 <div class="custom-pie-container" style="flex: 1; min-width: 300px; flex-direction: column; text-align: center; gap: 20px;">
-                    <h4 style="margin:0; font-size: 16px; color: #fff;">Storage Consumption</h4>
+                    <h4 style="margin:0; font-size: 16px; color: var(--text-main);">Storage Consumption</h4>
                     <div class="custom-pie-chart" style="background: ${storageConicGradient}; margin: 0 auto;"></div>
                     <div class="pie-legend" style="align-items: center;">
                         <div class="pie-legend-item">
