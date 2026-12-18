@@ -230,9 +230,25 @@ function setupEventListeners() {
 
     const lightboxFavoriteBtn = document.getElementById('lightbox-favorite-btn');
     if (lightboxFavoriteBtn) {
+        const applyFavoriteUI = (isFav) => {
+            lightboxFavoriteBtn.classList.toggle('favorited', isFav);
+            lightboxFavoriteBtn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
+            lightboxFavoriteBtn.title = isFav ? 'Remove from Favorites' : 'Add to Favorites';
+        };
+
         lightboxFavoriteBtn.addEventListener('click', () => {
             const photo = state.lightboxPhotos[state.lightboxIndex];
             if (!photo) return;
+
+            // Optimistic update: instant feedback before network round-trip
+            const prevFav = !!photo.is_favorite;
+            const nextFav = !prevFav;
+            photo.is_favorite = nextFav;
+            const mainPhoto = state.photos.find(x => x.path === photo.path);
+            if (mainPhoto) mainPhoto.is_favorite = nextFav;
+            applyFavoriteUI(nextFav);
+            lightboxFavoriteBtn.setAttribute('data-optimistic', 'pending');
+
             fetch('/api/photo/favorite', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -240,21 +256,22 @@ function setupEventListeners() {
             })
             .then(res => res.json())
             .then(data => {
-                if (data.error) return;
-                // Update in-memory state
-                photo.is_favorite = data.is_favorite;
+                lightboxFavoriteBtn.removeAttribute('data-optimistic');
+                if (data.error) throw new Error(data.error);
+                const confirmedFav = typeof data.is_favorite === 'boolean' ? data.is_favorite : nextFav;
+                photo.is_favorite = confirmedFav;
                 const p = state.photos.find(x => x.path === photo.path);
-                if (p) p.is_favorite = data.is_favorite;
-                // Update button visual
-                if (data.is_favorite) {
-                    lightboxFavoriteBtn.classList.add('favorited');
-                    lightboxFavoriteBtn.title = 'Remove from Favorites';
-                } else {
-                    lightboxFavoriteBtn.classList.remove('favorited');
-                    lightboxFavoriteBtn.title = 'Add to Favorites';
-                }
+                if (p) p.is_favorite = confirmedFav;
+                applyFavoriteUI(confirmedFav);
             })
-            .catch(() => {});
+            .catch(() => {
+                // Rollback optimistic update on failure
+                lightboxFavoriteBtn.removeAttribute('data-optimistic');
+                photo.is_favorite = prevFav;
+                const p = state.photos.find(x => x.path === photo.path);
+                if (p) p.is_favorite = prevFav;
+                applyFavoriteUI(prevFav);
+            });
         });
     }
     
@@ -817,6 +834,7 @@ function switchView(view) {
             elements.multiArchiveBtn.innerHTML = '<i data-lucide="archive"></i> Archive';
             elements.multiArchiveBtn.title = "Archive selected photos";
         }
+        if (window.lucide) window.lucide.createIcons();
     }
 
     if (elements.viewPanel) { elements.viewPanel.scrollTop = 0; }
@@ -1095,7 +1113,11 @@ function updateBasicSidePanelUI(photo) {
     if (elements.photoTitle) elements.photoTitle.innerText = photo.filename;
     const fi = document.getElementById('photo-filename-input');
     if (fi) fi.value = photo.filename;
-    elements.photoPath.innerText = photo.path;
+    if (elements.photoPath) {
+        const rawPath = photo.path || '';
+        elements.photoPath.innerText = window.middleTruncate ? window.middleTruncate(rawPath, 20, 18) : rawPath;
+        elements.photoPath.title = rawPath;
+    }
     
     // Format Date taken
     elements.photoDate.innerText = formatPhotoDate(photo.date_taken);
@@ -1175,17 +1197,10 @@ function updateBasicSidePanelUI(photo) {
         }
     }
     
-    // Set Archive button label
-
-
-
-
-
-
-
-
-
-
+    // Set Archive button label to reflect the active photo's actual archive status
+    if (typeof applyLightboxArchiveButtonUI === 'function') {
+        applyLightboxArchiveButtonUI(photo);
+    }
 }
 
 function updateHeavySidePanelUI(photo) {
@@ -1667,7 +1682,7 @@ function renderLightboxPhoto(direction = null) {
         updateHeavySidePanelUI(photo);
     }, delay);
     
-    // Map is heavily delayed for performance
+    // Map load debounce (allows frame transition to settle cleanly before dot-matrix tile reveal)
     if (state.mapDebounceTimeout) clearTimeout(state.mapDebounceTimeout);
     state.mapDebounceTimeout = setTimeout(() => {
         const currentPhoto = state.lightboxPhotos[state.lightboxIndex];
@@ -1675,7 +1690,7 @@ function renderLightboxPhoto(direction = null) {
             renderLightboxMap(currentPhoto);
             if (mapContainer) mapContainer.classList.remove('loading-transition');
         }
-    }, 3000);
+    }, 550);
 
     // Background metadata refresh & autoscan from disk (debounced 0.7s)
     const activeIndexBeforeFetch = state.lightboxIndex;
@@ -1764,17 +1779,6 @@ function renderLightboxPhoto(direction = null) {
                     updateMorphFrameBounds(updated); // Update frame now that we have width/height
                     renderLightboxMap(updated);
                     renderLightboxFaces(updated.path);
-                    
-                    // Update Archive button label on background sync
-
-
-
-
-
-
-
-
-                    
                     if (elements.dateMismatchAlert && elements.mismatchDetectedDate) {
                         if (data.has_date_mismatch && data.filename_date) {
                             elements.mismatchDetectedDate.innerText = formatPhotoDate(data.filename_date);
@@ -2812,3 +2816,477 @@ if (btnUpdateApp) {
         }
     });
 }
+
+// ==========================================================================
+// Dot Matrix Map Reveal Engine (shared by #places-main-map and #photo-map)
+// ==========================================================================
+window.MapDotMatrix = (function () {
+    const controllers = new WeakMap();
+
+    function getThemeColors() {
+        const cs = getComputedStyle(document.body);
+        return {
+            bg: cs.getPropertyValue('--bg-color').trim() || '#0b0c0e',
+            accent: cs.getPropertyValue('--accent-color').trim() || '#38bdf8'
+        };
+    }
+
+    function createController(mapEl, options = {}) {
+        const spacing = options.spacing || (mapEl.id === 'photo-map' ? 10 : 16);
+        const dotBaseRadius = options.dotRadius || (mapEl.id === 'photo-map' ? 1.5 : 2.1);
+
+        let overlay = mapEl.querySelector(':scope > .map-dot-matrix-overlay');
+        if (!overlay) {
+            overlay = document.createElement('div');
+            overlay.className = 'map-dot-matrix-overlay';
+            overlay.innerHTML = `<canvas class="map-dot-matrix-canvas"></canvas>${
+                options.showLabel !== false
+                    ? '<div class="map-dot-matrix-status"><span class="map-dot-matrix-pulse"></span><span>Mapping terrain</span></div>'
+                    : ''
+            }`;
+            mapEl.appendChild(overlay);
+        }
+
+        const canvas = overlay.querySelector('.map-dot-matrix-canvas');
+        const statusEl = overlay.querySelector('.map-dot-matrix-status');
+        const ctx = canvas.getContext('2d');
+
+        let rafId = null;
+        let fallbackTimer = null;
+        let revealStart = 0;
+        let loadStart = 0;
+        let mode = 'idle'; // 'idle' | 'loading' | 'revealing' | 'done'
+        let gen = 0;
+        let dpr = 1;
+        let width = 0;
+        let height = 0;
+
+        function resizeCanvas() {
+            const rect = mapEl.getBoundingClientRect();
+            const nextW = Math.max(1, Math.round(rect.width));
+            const nextH = Math.max(1, Math.round(rect.height));
+            const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+            if (nextW === width && nextH === height && nextDpr === dpr) return;
+            width = nextW;
+            height = nextH;
+            dpr = nextDpr;
+            canvas.width = Math.round(width * dpr);
+            canvas.height = Math.round(height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(() => {
+                if (mode === 'loading' || mode === 'revealing') resizeCanvas();
+            });
+            ro.observe(mapEl);
+        }
+
+        function stopTimers() {
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+            if (fallbackTimer) {
+                clearTimeout(fallbackTimer);
+                fallbackTimer = null;
+            }
+        }
+
+        function finish() {
+            stopTimers();
+            mode = 'done';
+            overlay.classList.add('is-revealed');
+            overlay.classList.remove('is-active');
+        }
+
+        function drawFrame(now) {
+            if (mode === 'done' || mode === 'idle') return;
+
+            resizeCanvas();
+            if (width <= 2 || height <= 2) {
+                rafId = requestAnimationFrame(drawFrame);
+                return;
+            }
+
+            const { bg, accent } = getThemeColors();
+            const cols = Math.ceil(width / spacing) + 1;
+            const rows = Math.ceil(height / spacing) + 1;
+            const cx = width * 0.5;
+            const cy = height * 0.5;
+            const maxDist = Math.hypot(cx, cy) || 1;
+
+            ctx.clearRect(0, 0, width, height);
+
+            if (mode === 'loading') {
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = bg;
+                ctx.globalAlpha = 0.94;
+                ctx.fillRect(0, 0, width, height);
+
+                const t = (now - loadStart) * 0.0022;
+                for (let r = 0; r < rows; r++) {
+                    const y = r * spacing + spacing * 0.5;
+                    for (let c = 0; c < cols; c++) {
+                        const x = c * spacing + spacing * 0.5;
+                        const diag = (x + y) / (width + height);
+                        const radial = Math.hypot(x - cx, y - cy) / maxDist;
+                        const wave = Math.sin(diag * 7.0 - t * 2.2) * 0.5 + 0.5;
+                        const pulse = Math.sin(radial * 8.0 - t * 2.8) * 0.5 + 0.5;
+                        const intensity = Math.pow(wave * 0.65 + pulse * 0.35, 1.8);
+
+                        ctx.beginPath();
+                        ctx.arc(x, y, dotBaseRadius * (0.65 + intensity * 0.75), 0, Math.PI * 2);
+                        if (intensity > 0.62) {
+                            ctx.fillStyle = accent;
+                            ctx.globalAlpha = 0.35 + intensity * 0.55;
+                        } else {
+                            ctx.fillStyle = '#94a3b8';
+                            ctx.globalAlpha = 0.14 + intensity * 0.28;
+                        }
+                        ctx.fill();
+                    }
+                }
+                ctx.globalAlpha = 1;
+                rafId = requestAnimationFrame(drawFrame);
+                return;
+            }
+
+            if (mode === 'revealing') {
+                const duration = options.revealDuration || 680;
+                const rawP = Math.min(1, (now - revealStart) / duration);
+                const easeP = 1 - Math.pow(1 - rawP, 3);
+
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = bg;
+                ctx.globalAlpha = Math.max(0, 0.94 * (1 - rawP * 0.35));
+                ctx.fillRect(0, 0, width, height);
+
+                const cellMaxR = spacing * 0.84;
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.fillStyle = '#000000';
+                ctx.globalAlpha = 1;
+
+                for (let r = 0; r < rows; r++) {
+                    const y = r * spacing + spacing * 0.5;
+                    for (let c = 0; c < cols; c++) {
+                        const x = c * spacing + spacing * 0.5;
+                        const dist = Math.hypot(x - cx, y - cy) / maxDist;
+                        const hash = (((c * 73856093) ^ (r * 19349663)) & 255) / 255;
+                        const threshold = dist * 0.62 + hash * 0.12;
+                        const localP = Math.max(0, Math.min(1, (easeP * 1.32 - threshold) / 0.42));
+
+                        if (localP > 0) {
+                            const holeR = cellMaxR * (localP * localP * (3 - 2 * localP));
+                            ctx.beginPath();
+                            ctx.arc(x, y, holeR, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                }
+
+                // Luminous accent wave crest
+                ctx.globalCompositeOperation = 'source-over';
+                for (let r = 0; r < rows; r++) {
+                    const y = r * spacing + spacing * 0.5;
+                    for (let c = 0; c < cols; c++) {
+                        const x = c * spacing + spacing * 0.5;
+                        const dist = Math.hypot(x - cx, y - cy) / maxDist;
+                        const hash = (((c * 73856093) ^ (r * 19349663)) & 255) / 255;
+                        const threshold = dist * 0.62 + hash * 0.12;
+                        const localP = Math.max(0, Math.min(1, (easeP * 1.32 - threshold) / 0.42));
+
+                        if (localP > 0.04 && localP < 0.72) {
+                            const rimAlpha = Math.sin((localP / 0.72) * Math.PI);
+                            ctx.beginPath();
+                            ctx.arc(x, y, dotBaseRadius * 1.35, 0, Math.PI * 2);
+                            ctx.fillStyle = accent;
+                            ctx.globalAlpha = rimAlpha * 0.88;
+                            ctx.fill();
+                        }
+                    }
+                }
+                ctx.globalAlpha = 1;
+
+                if (rawP >= 1) {
+                    finish();
+                } else {
+                    rafId = requestAnimationFrame(drawFrame);
+                }
+            }
+        }
+
+        function startLoading(maxWaitMs = 2200) {
+            gen++;
+            const myGen = gen;
+            stopTimers();
+
+            const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            resizeCanvas();
+
+            overlay.classList.remove('is-revealed');
+            overlay.classList.add('is-active');
+            if (statusEl) statusEl.style.opacity = '1';
+
+            if (prefersReduced) {
+                mode = 'done';
+                const { bg } = getThemeColors();
+                ctx.fillStyle = bg;
+                ctx.globalAlpha = 0.9;
+                ctx.fillRect(0, 0, width, height);
+                ctx.globalAlpha = 1;
+                fallbackTimer = setTimeout(() => {
+                    if (myGen === gen) finish();
+                }, Math.min(maxWaitMs, 900));
+                return;
+            }
+
+            mode = 'loading';
+            loadStart = performance.now();
+            rafId = requestAnimationFrame(drawFrame);
+
+            fallbackTimer = setTimeout(() => {
+                if (myGen === gen && mode === 'loading') {
+                    triggerReveal();
+                }
+            }, maxWaitMs);
+        }
+
+        function triggerReveal() {
+            if (mode === 'done' || mode === 'revealing') return;
+            stopTimers();
+
+            const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (prefersReduced) {
+                finish();
+                return;
+            }
+
+            if (statusEl) statusEl.style.opacity = '0';
+            mode = 'revealing';
+            revealStart = performance.now();
+            rafId = requestAnimationFrame(drawFrame);
+        }
+
+        return {
+            startLoading,
+            triggerReveal,
+            finish
+        };
+    }
+
+    return {
+        getOrCreate(mapEl, options) {
+            if (!mapEl) return null;
+            let ctrl = controllers.get(mapEl);
+            if (!ctrl) {
+                ctrl = createController(mapEl, options);
+                controllers.set(mapEl, ctrl);
+            }
+            return ctrl;
+        },
+        bindTileLayer(mapEl, tileLayer, options) {
+            const ctrl = this.getOrCreate(mapEl, options);
+            if (!ctrl || !tileLayer) return ctrl;
+
+            let settleTimer = null;
+            const scheduleReveal = (delayMs = 100) => {
+                clearTimeout(settleTimer);
+                settleTimer = setTimeout(() => ctrl.triggerReveal(), delayMs);
+            };
+
+            tileLayer.on('loading', () => {
+                clearTimeout(settleTimer);
+                ctrl.startLoading(options?.maxWaitMs || 2200);
+            });
+            tileLayer.on('load', () => {
+                scheduleReveal(90);
+            });
+
+            return ctrl;
+        }
+    };
+})();
+
+window.renderEmptyStateHTML = function renderEmptyStateHTML({
+    icon = 'inbox',
+    title = '',
+    description = '',
+    ctaLabel = '',
+    ctaOnclick = '',
+    ctaId = ''
+} = {}) {
+    return `
+        <div class="empty-state">
+            <i data-lucide="${icon}"></i>
+            ${title ? `<h3>${title}</h3>` : ''}
+            ${description ? `<p>${description}</p>` : ''}
+            ${ctaLabel ? `<button ${ctaId ? `id="${ctaId}"` : ''} class="btn btn-primary empty-state-cta" onclick="${ctaOnclick}">${ctaLabel}</button>` : ''}
+        </div>
+    `;
+};
+
+window.showCompletionToast = function showCompletionToast(title, subtitle = '', durationMs = 3600) {
+    let toast = document.getElementById('peak-end-toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'peak-end-toast';
+        toast.className = 'peak-end-toast';
+        toast.setAttribute('role', 'status');
+        toast.setAttribute('aria-live', 'polite');
+        document.body.appendChild(toast);
+    }
+    clearTimeout(toast.__hideTimer);
+    toast.innerHTML = `
+        <i data-lucide="check-circle-2" class="peak-end-toast-icon" style="width: 20px; height: 20px;"></i>
+        <div class="peak-end-toast-text">
+            <span class="peak-end-toast-title">${title}</span>
+            ${subtitle ? `<span class="peak-end-toast-sub">${subtitle}</span>` : ''}
+        </div>
+    `;
+    if (window.lucide) window.lucide.createIcons({ root: toast });
+    void toast.offsetWidth;
+    toast.classList.add('is-visible');
+    toast.__hideTimer = setTimeout(() => {
+        toast.classList.remove('is-visible');
+    }, durationMs);
+};
+
+/**
+ * Middle truncation (Hack 8): keeps prefix & extension readable in narrow containers.
+ */
+window.middleTruncate = function middleTruncate(text, headLen = 20, tailLen = 16) {
+    if (!text || typeof text !== 'string') return '';
+    if (text.length <= headLen + tailLen + 3) return text;
+    return `${text.slice(0, headLen)}…${text.slice(-tailLen)}`;
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.nav-item span, .category-btn, .win11-menu-item span').forEach(el => {
+        if (!el.dataset.text) el.dataset.text = el.textContent.trim();
+    });
+});
+
+// ==========================================================================
+// Predictive Skeleton Load Engine (exact layout snapshots + decode reveal)
+// ==========================================================================
+window.PredictiveSkeleton = (function () {
+    const STORAGE_KEY = 'gallery_grid_predictions_v1';
+    const DEFAULT_RATIOS = [1.5, 0.75, 1.33, 1.0, 1.5, 0.8, 1.77, 1.33, 0.67, 1.25];
+
+    function readStore() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            return raw ? JSON.parse(raw) : {};
+        } catch (_) {
+            return {};
+        }
+    }
+
+    function writeStore(store) {
+        try {
+            const keys = Object.keys(store);
+            if (keys.length > 24) {
+                keys.slice(0, keys.length - 24).forEach(k => delete store[k]);
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        } catch (_) {}
+    }
+
+    function inferKey(targetContainer) {
+        if (targetContainer && targetContainer.id === 'album-detail-grid' && state.currentAlbumId) {
+            return `album:${state.currentAlbumId}`;
+        }
+        if (targetContainer && targetContainer.id === 'person-detail-grid') {
+            return `person:${document.getElementById('person-hero-name')?.innerText?.trim() || 'detail'}`;
+        }
+        if (targetContainer && targetContainer.id === 'trash-grid-root') {
+            return 'trash';
+        }
+        return state.currentView || 'photos';
+    }
+
+    function saveSnapshot(key, groups, sortedKeys) {
+        if (!key || !groups || !sortedKeys || sortedKeys.length === 0) return;
+        const snapshot = sortedKeys.slice(0, 3).map(dateKey => {
+            const list = groups[dateKey] || [];
+            const ratios = list.slice(0, 18).map(p => {
+                const ar = (p.width && p.height) ? (p.width / p.height) : 1;
+                return Math.round(Math.max(0.45, Math.min(2.5, ar)) * 100) / 100;
+            });
+            return {
+                count: Math.min(24, Math.max(1, list.length)),
+                ratios
+            };
+        });
+        const store = readStore();
+        store[key] = snapshot;
+        writeStore(store);
+    }
+
+    function buildHTML(key, fallbackCounts = [12, 8, 15], withDateHeader = true) {
+        const store = readStore();
+        const saved = Array.isArray(store[key]) && store[key].length > 0 ? store[key] : null;
+        const isSquare = document.body.classList.contains('square-grid-mode');
+        const targetH = parseInt(localStorage.getItem('grid-thumbnail-size')) || 180;
+
+        const plan = saved || fallbackCounts.map((count, gIdx) => ({
+            count,
+            ratios: Array.from({ length: count }, (_, i) => DEFAULT_RATIOS[(i + gIdx * 3) % DEFAULT_RATIOS.length])
+        }));
+
+        return plan.map((group, gIdx) => {
+            const cardsHtml = Array.from({ length: group.count }, (_, i) => {
+                const ar = (group.ratios && group.ratios[i]) ? group.ratios[i] : DEFAULT_RATIOS[i % DEFAULT_RATIOS.length];
+                const basisPx = Math.max(90, Math.round(targetH * ar));
+                if (isSquare) {
+                    return `<div class="skeleton-card" style="--skel-idx:${i}; aspect-ratio: 1; border-radius: 8px;"></div>`;
+                }
+                return `<div class="skeleton-card" style="--skel-idx:${i}; height: var(--thumbnail-size, ${targetH}px); width: ${basisPx}px; flex-grow: 1; flex-basis: ${basisPx}px; aspect-ratio: ${ar}; border-radius: 8px;"></div>`;
+            }).join('');
+
+            if (!withDateHeader) {
+                return `<div class="photos-grid" ${isSquare ? '' : 'style="display: flex; flex-wrap: wrap; gap: 2px;"'}>${cardsHtml}</div>`;
+            }
+
+            const labelWidth = 115 + ((gIdx * 37) % 55);
+            return `
+                <div class="date-group">
+                    <div class="date-group-header slim-header">
+                        <div class="date-header-left">
+                            <div class="skeleton-card" style="width: ${labelWidth}px; height: 18px; border-radius: 4px; aspect-ratio: auto;"></div>
+                        </div>
+                    </div>
+                    <div class="photos-grid" ${isSquare ? '' : 'style="display: flex; flex-wrap: wrap; gap: 2px;"'}>
+                        ${cardsHtml}
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function attachImageReveal(card, img) {
+        if (!card || !img) return;
+        if (img.complete && img.naturalWidth > 0) {
+            card.classList.remove('is-decoding');
+            return;
+        }
+        card.classList.add('is-decoding');
+        const finishReveal = () => {
+            if (typeof img.decode === 'function') {
+                img.decode().catch(() => {}).finally(() => card.classList.remove('is-decoding'));
+            } else {
+                card.classList.remove('is-decoding');
+            }
+        };
+        img.addEventListener('load', finishReveal, { once: true });
+        img.addEventListener('error', () => card.classList.remove('is-decoding'), { once: true });
+    }
+
+    return {
+        inferKey,
+        saveSnapshot,
+        buildHTML,
+        attachImageReveal
+    };
+})();

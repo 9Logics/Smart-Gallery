@@ -279,15 +279,15 @@
 
 </style>
     <div id="lightbox-modal" class="lightbox-modal hidden info-open">
-        <button class="lightbox-nav-btn prev-btn" id="lightbox-prev-btn"><i data-lucide="chevron-left"></i></button>
-        <button class="lightbox-nav-btn next-btn" id="lightbox-next-btn"><i data-lucide="chevron-right"></i></button>
+        <button class="lightbox-nav-btn prev-btn" id="lightbox-prev-btn" title="Previous photo (Left arrow)"><i data-lucide="chevron-left"></i></button>
+        <button class="lightbox-nav-btn next-btn" id="lightbox-next-btn" title="Next photo (Right arrow)"><i data-lucide="chevron-right"></i></button>
         
         <div class="lightbox-main">
-            <button class="lightbox-close-btn" id="lightbox-close-btn"><i data-lucide="x"></i></button>
+            <button class="lightbox-close-btn" id="lightbox-close-btn" title="Close (Esc)"><i data-lucide="x"></i></button>
             <button class="lightbox-refresh-btn" id="lightbox-refresh-btn" title="Refresh Photo Data (Metadata, Faces, Places)"><i data-lucide="refresh-cw"></i></button>
             <button class="lightbox-share-btn" id="lightbox-share-btn" title="Share Media"><i data-lucide="share"></i></button>
-            <button class="lightbox-favorite-btn" id="lightbox-favorite-btn" title="Add to Favorites"><i data-lucide="heart"></i></button>
-            <button class="lightbox-info-toggle" id="lightbox-info-toggle" title="Toggle Info Panel" style="background-color: var(--accent-color);"><i data-lucide="info"></i></button>
+            <button class="lightbox-favorite-btn" id="lightbox-favorite-btn" title="Add to Favorites (F)"><i data-lucide="heart"></i></button>
+            <button class="lightbox-info-toggle" id="lightbox-info-toggle" title="Toggle Info Panel (I)" style="background-color: var(--accent-color);"><i data-lucide="info"></i></button>
             
             <div class="lightbox-image-wrapper" id="lightbox-image-wrapper-element" style="position: relative;">
                 <!-- Removed dynamic blurred backing -->
@@ -466,9 +466,12 @@
                     </div>
                 </div>
                 
-                <div id="location-editor-container" class="hidden" style="display:flex; gap:6px; margin-top:6px; margin-bottom:8px;">
-                    <input type="text" id="edit-location-input" class="input-text" style="font-size:12px; padding:4px 8px; height:28px;" placeholder="Place name...">
-                    <button id="save-location-btn" class="btn btn-primary" style="font-size:11px; padding:4px 8px; height:28px;">Save</button>
+                <div id="location-editor-container" class="hidden" style="display:flex; flex-direction:column; gap:6px; margin-top:6px; margin-bottom:8px;">
+                    <label for="edit-location-input" class="field-label" style="margin-bottom:2px;">Place name</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="text" id="edit-location-input" class="input-text" style="font-size:12px; padding:4px 8px; height:32px;" placeholder="e.g. Tokyo, Japan">
+                        <button id="save-location-btn" class="btn btn-primary" style="font-size:12px; padding:4px 12px; height:32px; min-height:32px;">Save place</button>
+                    </div>
                 </div>
             </div>
             
@@ -502,11 +505,19 @@
                 </div>
 
                 <button id="lightbox-archive-btn" class="btn btn-secondary" style="width:100%; justify-content:center; display:flex; align-items:center; gap:8px; height: 38px; margin-top: 4px;">
-                    <i data-lucide="archive" style="width:16px; height:16px;"></i> Archive Photo
+                    <i data-lucide="archive" style="width:16px; height:16px;"></i> Archive photo
                 </button>
-                <button id="lightbox-trash-btn" class="btn btn-secondary" style="width:100%; justify-content:center; background-color:rgba(239,68,68,0.12); color:#ef4444; border-color:rgba(239,68,68,0.2); display:flex; align-items:center; gap:8px; height: 38px;">
-                    <i data-lucide="trash-2" style="width:16px; height:16px;"></i> Move to Trash
-                </button>
+                <div class="lightbox-danger-zone">
+                    <button id="lightbox-trash-btn" class="btn btn-secondary" style="width:100%; justify-content:center; background-color:color-mix(in oklch, var(--oklch-danger) 14%, transparent); color:color-mix(in oklch, var(--oklch-danger) 72%, white); border-color:color-mix(in oklch, var(--oklch-danger) 28%, transparent); display:flex; align-items:center; gap:8px; height: 38px;">
+                        <i data-lucide="trash-2" style="width:16px; height:16px;"></i> Move to trash
+                    </button>
+                </div>
+                <div class="lightbox-shortcuts-hint" aria-hidden="true">
+                    <span><kbd>←</kbd>/<kbd>→</kbd> Browse</span>
+                    <span><kbd>F</kbd> Favorite</span>
+                    <span><kbd>I</kbd> Info</span>
+                    <span><kbd>Esc</kbd> Close</span>
+                </div>
             </div>
         </aside>
     </div>

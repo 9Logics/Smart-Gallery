@@ -3,52 +3,62 @@
                     <div class="settings-grid">
                     <!-- Card 1: Directory & Scanning -->
                     <div class="settings-card">
-                        <h3>Scanning Operations</h3>
+                        <h3>Scanning operations</h3>
                         <p class="settings-desc">Manage the local directory containing your personal photos and manually trigger scans to track missing or new files.</p>
                         
                         <div class="settings-item">
                             <div class="settings-item-info">
-                                <span class="settings-item-header">Scanned Folder</span>
+                                <label for="scan-folder-input" class="settings-item-header">Scanned folder</label>
                                 <span class="settings-item-desc">System directories and hidden folders are automatically skipped.</span>
                             </div>
                             <div class="settings-action">
                                 <input type="text" id="scan-folder-input" placeholder="e.g. C:\Users\YourName\Pictures" class="input-text" style="width: 250px;">
-                                <button id="start-scan-btn" class="btn btn-primary">Scan Directory</button>
+                                <button id="start-scan-btn" class="btn btn-primary">Scan folder</button>
                             </div>
                         </div>
                         
                         <div class="settings-item">
                             <div class="settings-item-info">
-                                <span class="settings-item-header">Scan Directory for New Files</span>
+                                <span class="settings-item-header">Scan folder for new files</span>
                                 <span class="settings-item-desc">Trigger a quick background scan to find recently added photos.</span>
                             </div>
                             <div class="settings-action">
                                 <button id="scan-directory-btn" class="btn btn-secondary">
-                                    <i data-lucide="folder-search"></i> Scan New Files
+                                    <i data-lucide="folder-search"></i> Scan new files
                                 </button>
                             </div>
                         </div>
-                        
+
+                        <details class="disclosure-panel">
+                            <summary class="disclosure-summary">
+                                <span class="disclosure-summary-title">
+                                    <i data-lucide="sliders-horizontal" style="width: 16px; height: 16px;"></i>
+                                    <span>Advanced maintenance &amp; <abbr class="acronym">AI</abbr> re-indexing</span>
+                                    <span class="disclosure-badge">9 tools</span>
+                                </span>
+                                <i data-lucide="chevron-down" class="disclosure-chevron" style="width: 16px; height: 16px;"></i>
+                            </summary>
+                            <div class="disclosure-content">
                         <div class="settings-item">
                             <div class="settings-item-info">
-                                <span class="settings-item-header">Rescan Metadata</span>
+                                <span class="settings-item-header">Rescan metadata</span>
                                 <span class="settings-item-desc">Update missing metadata for existing files.</span>
                             </div>
                             <div class="settings-action">
                                 <button id="rescan-metadata-btn" class="btn btn-secondary">
-                                    <i data-lucide="file-text"></i> Rescan Metadata
+                                    <i data-lucide="file-text"></i> Rescan metadata
                                 </button>
                             </div>
                         </div>
                         
                         <div class="settings-item">
                             <div class="settings-item-info">
-                                <span class="settings-item-header">Track Moved Files</span>
+                                <span class="settings-item-header">Track moved files</span>
                                 <span class="settings-item-desc">Find and track files that were moved.</span>
                             </div>
                             <div class="settings-action">
                                 <button id="track-moved-btn" class="btn btn-secondary">
-                                    <i data-lucide="file-search"></i> Track Missing Files
+                                    <i data-lucide="file-search"></i> Track missing files
                                 </button>
                             </div>
                         </div>
@@ -56,45 +66,45 @@
                         
                         <div class="settings-item">
                             <div class="settings-item-info">
-                                <span class="settings-item-header" style="color: var(--primary-color);">Hero AI Aesthetic Scan</span>
-                                <span class="settings-item-desc">Scans all images for adding to hero.</span>
+                                <span class="settings-item-header" style="color: var(--primary-color);">Hero <abbr class="acronym">AI</abbr> aesthetic scan</span>
+                                <span class="settings-item-desc">Scans images to curate candidates for the Home hero.</span>
                             </div>
                             <div class="settings-action">
-                                <button id="scan-hero-ai-btn" class="btn btn-secondary" style="border-color: var(--primary-color); color: var(--primary-color);">
-                                    <i data-lucide="sparkles"></i> Scan All
+                                <button id="scan-hero-ai-btn" class="btn btn-secondary" style="border-color: var(--accent-border-oklch); color: var(--accent-color);">
+                                    <i data-lucide="sparkles"></i> Scan hero photos
                                 </button>
                             </div>
                         </div>
                         <div class="settings-item">
                             <div class="settings-item-info">
-                                <span class="settings-item-header" style="color: var(--primary-color);">AI Object Tagging</span>
-                                <span class="settings-item-desc">Scans images for objects (pets, plants, furniture, etc) for search.</span>
+                                <span class="settings-item-header" style="color: var(--primary-color);"><abbr class="acronym">AI</abbr> object tagging</span>
+                                <span class="settings-item-desc">Scans images for objects (pets, plants, furniture, etc.) for search.</span>
                             </div>
                             <div class="settings-action">
-                                <button id="scan-object-ai-btn" class="btn btn-secondary" style="border-color: var(--primary-color); color: var(--primary-color);">
-                                    <i data-lucide="box"></i> Scan Objects
+                                <button id="scan-object-ai-btn" class="btn btn-secondary" style="border-color: var(--accent-border-oklch); color: var(--accent-color);">
+                                    <i data-lucide="box"></i> Tag objects for search
                                 </button>
                             </div>
                         </div>
                         <div class="settings-item">
                             <div class="settings-item-info">
-                                <span class="settings-item-header">Force AI Face Clustering</span>
+                                <span class="settings-item-header">Force <abbr class="acronym">AI</abbr> face clustering</span>
                                 <span class="settings-item-desc">Force the clustering algorithm to group faces immediately.</span>
                             </div>
                             <div class="settings-action">
                                 <button id="force-cluster-btn" class="btn btn-secondary">
-                                    <i data-lucide="users"></i> Force Cluster
+                                    <i data-lucide="users"></i> Cluster faces now
                                 </button>
                             </div>
                         </div>
                         <div class="settings-item">
                             <div class="settings-item-info">
-                                <span class="settings-item-header" style="color: var(--primary-color);">Rescan Faces (Safe Mode)</span>
-                                <span class="settings-item-desc">Rescans all photos for faces but preserves custom named groups.</span>
+                                <span class="settings-item-header" style="color: var(--primary-color);">Rescan faces (safe mode)</span>
+                                <span class="settings-item-desc">Rescans all photos for faces while preserving custom named groups.</span>
                             </div>
                             <div class="settings-action">
-                                <button id="rescan-faces-btn" class="btn btn-secondary" style="border-color: var(--primary-color); color: var(--primary-color);">
-                                    <i data-lucide="scan"></i> Rescan Faces
+                                <button id="rescan-faces-btn" class="btn btn-secondary" style="border-color: var(--accent-border-oklch); color: var(--accent-color);">
+                                    <i data-lucide="scan"></i> Rescan faces
                                 </button>
                             </div>
                         </div>
@@ -131,6 +141,8 @@
                                 </button>
                             </div>
                         </div>
+                            </div>
+                        </details>
                         
                         <div id="scan-error-msg" class="error-text hidden" style="margin-top: 16px;"></div>
                         
@@ -309,6 +321,31 @@
                                         </div>
                                         <div class="theme-name">Sunset Glow</div>
                                     </div>
+                                    <!-- New Designer Tri-Color Presets -->
+                                    <div class="theme-card" data-theme="japanese-swiss">
+                                        <div class="theme-palette">
+                                            <div style="background: #3D1C4F"></div><div style="background: #4B2461"></div><div style="background: #CF386D"></div><div style="background: #F7D37B"></div>
+                                        </div>
+                                        <div class="theme-name">Japanese Swiss</div>
+                                    </div>
+                                    <div class="theme-card" data-theme="space-age">
+                                        <div class="theme-palette">
+                                            <div style="background: #090D16"></div><div style="background: #121A2D"></div><div style="background: #2E4AD1"></div><div style="background: #BCEAEF"></div>
+                                        </div>
+                                        <div class="theme-name">Space Age</div>
+                                    </div>
+                                    <div class="theme-card" data-theme="neo-swiss">
+                                        <div class="theme-palette">
+                                            <div style="background: #04321E"></div><div style="background: #074228"></div><div style="background: #D72F92"></div><div style="background: #CFF367"></div>
+                                        </div>
+                                        <div class="theme-name">Neo-Swiss</div>
+                                    </div>
+                                    <div class="theme-card" data-theme="ethereal">
+                                        <div class="theme-palette">
+                                            <div style="background: #16112B"></div><div style="background: #1F183B"></div><div style="background: #703DC6"></div><div style="background: #CBEAFB"></div>
+                                        </div>
+                                        <div class="theme-name">Ethereal</div>
+                                    </div>
                                 </div>
                         </div>
 
@@ -317,13 +354,13 @@
                     
                     <!-- Card 3: AI & Faces -->
                     <div class="settings-card">
-                        <h3>AI & Faces</h3>
-                        <p class="settings-desc">Manage the facial recognition engine and aesthetic grading AI.</p>
+                        <h3><abbr class="acronym">AI</abbr> &amp; faces</h3>
+                        <p class="settings-desc">Manage the facial recognition engine and aesthetic grading <abbr class="acronym">AI</abbr>.</p>
 
                         <div class="settings-item" id="setting-smart-search">
                             <div class="settings-item-info">
-                                <span class="settings-item-header">Smart Semantic Search</span>
-                                <span class="settings-item-desc">Enable massive search AI for true conceptual search.<br><span style="color:var(--text-muted); font-size: 0.8em;">Note: Only use with beefy computers with 16GB or more RAM (Recommended).</span></span>
+                                <span class="settings-item-header">Smart semantic search</span>
+                                <span class="settings-item-desc">Enable massive search <abbr class="acronym">AI</abbr> for true conceptual search.<br><span style="color:var(--text-muted); font-size: 0.8em;">Note: Only use with computers that have 16<abbr class="acronym">GB</abbr> or more <abbr class="acronym">RAM</abbr> (recommended).</span></span>
                             </div>
                             <div class="settings-action">
                                 <label class="switch">
@@ -336,90 +373,108 @@
 
 
 
-                        <div class="settings-item">
-                            <div class="settings-item-info">
-                                <span class="settings-item-header">Hero Image Overrides</span>
+                        <details class="disclosure-panel">
+                            <summary class="disclosure-summary">
+                                <span class="disclosure-summary-title">
+                                    <i data-lucide="image-plus" style="width: 16px; height: 16px;"></i>
+                                    <span>Hero Image Overrides</span>
+                                    <span class="disclosure-badge">Advanced</span>
+                                </span>
+                                <i data-lucide="chevron-down" class="disclosure-chevron" style="width: 16px; height: 16px;"></i>
+                            </summary>
+                            <div class="disclosure-content">
                                 <span class="settings-item-desc">Manually whitelist or blacklist images from the AI Welcome Hero.</span>
-                            </div>
-                        </div>
-                        
-                        <div class="hero-overrides-container" style="display: flex; flex-direction: column; gap: 20px; padding-top: 8px;">
-                            <div class="whitelist-section">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                    <h4 style="margin: 0; font-size: 13px;">Whitelisted Images</h4>
-                                    <button class="btn btn-primary" onclick="openPhotoPicker('whitelist')" style="padding: 4px 12px; font-size: 0.85em;">Add Photos</button>
-                                </div>
-                                <div id="hero-whitelist-grid" class="photo-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; min-height: 80px; background: var(--bg-color); padding: 8px; border-radius: 8px;">
-                                </div>
-                            </div>
+                                <div class="hero-overrides-container" style="display: flex; flex-direction: column; gap: 20px; padding-top: 8px;">
+                                    <div class="whitelist-section">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                            <h4 style="margin: 0; font-size: 13px;">Whitelisted Images</h4>
+                                            <button class="btn btn-primary" onclick="openPhotoPicker('whitelist')" style="padding: 4px 12px; font-size: 0.85em;">Add Photos</button>
+                                        </div>
+                                        <div id="hero-whitelist-grid" class="photo-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; min-height: 80px; background: var(--bg-color); padding: 8px; border-radius: 8px;">
+                                        </div>
+                                    </div>
 
-                            <div class="blacklist-section">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                    <h4 style="margin: 0; font-size: 13px;">Blacklisted Images</h4>
-                                    <button class="btn btn-secondary" onclick="openPhotoPicker('blacklist')" style="padding: 4px 12px; font-size: 0.85em;">Add Photos</button>
-                                </div>
-                                <div id="hero-blacklist-grid" class="photo-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; min-height: 80px; background: var(--bg-color); padding: 8px; border-radius: 8px;">
+                                    <div class="blacklist-section">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                            <h4 style="margin: 0; font-size: 13px;">Blacklisted Images</h4>
+                                            <button class="btn btn-secondary" onclick="openPhotoPicker('blacklist')" style="padding: 4px 12px; font-size: 0.85em;">Add Photos</button>
+                                        </div>
+                                        <div id="hero-blacklist-grid" class="photo-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; min-height: 80px; background: var(--bg-color); padding: 8px; border-radius: 8px;">
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        </details>
                     </div>
                     
                     <!-- Card 4: Data & Storage -->
                     <div class="settings-card">
-                        <h3 style="color: #ff4757;">Data & Storage</h3>
+                        <h3 style="color: color-mix(in oklch, var(--oklch-danger) 70%, white);">Data &amp; storage</h3>
                         <p class="settings-desc">Manage your cache, database, and backups. Proceed with caution.</p>
                         
                         <div class="settings-item">
                             <div class="settings-item-info">
-                                <span class="settings-item-header">Export Cache Data</span>
+                                <span class="settings-item-header">Export cache backup</span>
                                 <span class="settings-item-desc">Download a complete zip backup of your database, face thumbnails, and settings.</span>
                             </div>
                             <div class="settings-action">
                                 <button id="btn-export-cache" class="btn btn-secondary">
-                                    <i data-lucide="download"></i> Export Data
+                                    <i data-lucide="download"></i> Export backup (.zip)
                                 </button>
                             </div>
                         </div>
 
                         <div class="settings-item">
                             <div class="settings-item-info">
-                                <span class="settings-item-header">Import Cache Data</span>
+                                <span class="settings-item-header">Restore cache backup</span>
                                 <span class="settings-item-desc">Restore a previously exported cache zip file. This will overwrite current data.</span>
                             </div>
                             <div class="settings-action">
                                 <input type="file" id="import-cache-input" accept=".zip" style="display: none;">
                                 <button id="btn-import-cache" class="btn btn-secondary">
-                                    <i data-lucide="upload"></i> Import Data
+                                    <i data-lucide="upload"></i> Restore backup (.zip)
                                 </button>
                             </div>
                         </div>
                         
-                        <div class="settings-item">
-                            <div class="settings-item-info">
-                                <span class="settings-item-header" style="color: #ff4757;">Delete All Database Data</span>
-                                <span class="settings-item-desc">Permanently erase the entire database, mapped faces, and all cache. Cannot be undone!</span>
+                        <details class="disclosure-panel">
+                            <summary class="disclosure-summary">
+                                <span class="disclosure-summary-title" style="color: var(--oklch-danger);">
+                                    <i data-lucide="alert-triangle" style="width: 16px; height: 16px;"></i>
+                                    <span>Danger zone</span>
+                                    <span class="disclosure-badge" style="color: color-mix(in oklch, var(--oklch-danger) 68%, white); background: color-mix(in oklch, var(--oklch-danger) 15%, transparent);">Irreversible</span>
+                                </span>
+                                <i data-lucide="chevron-down" class="disclosure-chevron" style="width: 16px; height: 16px;"></i>
+                            </summary>
+                            <div class="disclosure-content">
+                                <div class="settings-item">
+                                    <div class="settings-item-info">
+                                        <span class="settings-item-header" style="color: color-mix(in oklch, var(--oklch-danger) 72%, white);">Erase all database data</span>
+                                        <span class="settings-item-desc">Permanently erase the entire database, mapped faces, and all cache. Cannot be undone.</span>
+                                    </div>
+                                    <div class="settings-action">
+                                        <button id="btn-delete-database" class="btn btn-primary" style="background: color-mix(in oklch, var(--oklch-danger) 78%, #1e1014); border: 1px solid color-mix(in oklch, var(--oklch-danger) 45%, transparent); color: color-mix(in oklch, var(--oklch-danger) 12%, #ffffff);">
+                                            <i data-lucide="trash-2"></i> Erase database &amp; cache
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="settings-action">
-                                <button id="btn-delete-database" class="btn btn-primary" style="background-color: #ff4757; border-color: #ff4757;">
-                                    <i data-lucide="trash-2"></i> Delete Data
-                                </button>
-                            </div>
-                        </div>
+                        </details>
                     </div>
 
                     <!-- Card 5: App Updates -->
                     <div class="settings-card">
-                        <h3>App Updates</h3>
+                        <h3>App updates</h3>
                         <p class="settings-desc">Keep your app up to date with the latest features from GitHub.</p>
                         
                         <div class="settings-item">
                             <div class="settings-item-info">
-                                <span class="settings-item-header">Check for Updates</span>
+                                <span class="settings-item-header">Check for updates</span>
                                 <span class="settings-item-desc">Automatically download and apply the latest update.</span>
                             </div>
                             <div class="settings-action">
                                 <button id="btn-update-app" class="btn btn-secondary">
-                                    <i data-lucide="refresh-cw"></i> Update Now
+                                    <i data-lucide="refresh-cw"></i> Check &amp; install updates
                                 </button>
                             </div>
                         </div>

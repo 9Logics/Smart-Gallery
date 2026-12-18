@@ -8,31 +8,10 @@ function loadPhotos(silent = false, pathToAnimateIn = null) {
     };
     
     if (!silent) {
-        const isSquare = document.body.classList.contains('square-grid-mode');
-        
-        let skeletonHTML = '';
-        const mockGroups = [12, 8, 15]; // Mock photo counts to create realistic-looking scroll blocks
-        
-        mockGroups.forEach(count => {
-            skeletonHTML += `
-                <div class="date-group">
-                    <div class="date-group-header slim-header">
-                        <div class="date-header-left">
-                            <div class="skeleton-card" style="width: 140px; height: 20px; border-radius: 4px;"></div>
-                        </div>
-                    </div>
-                    <div class="photos-grid" ${isSquare ? '' : 'style="display: flex; flex-wrap: wrap; gap: 2px;"'}>
-                        ${Array(count).fill(0).map((_, i) => 
-                            isSquare 
-                            ? '<div class="skeleton-card" style="aspect-ratio: 1; border-radius: 8px;"></div>'
-                            : `<div class="skeleton-card" style="height: var(--thumbnail-size, 180px); flex-grow: 1; flex-basis: ${150 + (i % 5) * 40}px; border-radius: 8px;"></div>`
-                        ).join('')}
-                    </div>
-                </div>
-            `;
-        });
-        
-        elements.photosGrid.innerHTML = skeletonHTML;
+        const viewKey = state.currentView || 'photos';
+        if (window.PredictiveSkeleton) {
+            elements.photosGrid.innerHTML = window.PredictiveSkeleton.buildHTML(viewKey, [12, 8, 15], true);
+        }
     }
     
     return API.getPhotos(filters)
@@ -96,12 +75,13 @@ function loadPhotos(silent = false, pathToAnimateIn = null) {
             }
         })
         .catch(err => {
-            elements.photosGrid.innerHTML = `
-                <div class="empty-state">
-                    <i data-lucide="alert-triangle"></i>
-                    <p>Failed to load photos. Check connection.</p>
-                </div>
-            `;
+            elements.photosGrid.innerHTML = window.renderEmptyStateHTML({
+                icon: 'alert-triangle',
+                title: 'Could not load photos',
+                description: 'The backend server may still be starting or disconnected.',
+                ctaLabel: 'Retry loading photos',
+                ctaOnclick: 'loadPhotos(true)'
+            });
             lucide.createIcons();
         });
 }
@@ -341,12 +321,18 @@ function renderPhotosGrid(photos, targetContainer = elements.photosGrid) {
     const currentScroll = scrollParent.scrollTop;
 
     if (!photos || photos.length === 0) {
-        targetContainer.innerHTML = `
-            <div class="empty-state">
-                <i data-lucide="image-off"></i>
-                <p>No photos found matching the criteria.</p>
-            </div>
-        `;
+        const hasFilters = typeof hasAnyActiveFilter === 'function' && hasAnyActiveFilter();
+        targetContainer.innerHTML = window.renderEmptyStateHTML({
+            icon: 'image-off',
+            title: hasFilters ? 'No matching photos' : 'Your photo grid is empty',
+            description: hasFilters
+                ? 'No items matched the active search query or filters. Clear your filters to view your library.'
+                : 'Scan a local photo folder in Settings to populate your library.',
+            ctaLabel: hasFilters ? 'Clear all filters' : 'Open scan settings',
+            ctaOnclick: hasFilters
+                ? "document.getElementById('clear-filters-btn')?.click(); if (typeof clearSearch === 'function') clearSearch();"
+                : "if (typeof switchView === 'function') switchView('settings');"
+        });
         lucide.createIcons();
         return;
     }
@@ -356,6 +342,9 @@ function renderPhotosGrid(photos, targetContainer = elements.photosGrid) {
     
     if (targetContainer._renderObserver) {
         targetContainer._renderObserver.disconnect();
+    }
+    if (targetContainer._prefetchObserver) {
+        targetContainer._prefetchObserver.disconnect();
     }
     
     const groups = {};
@@ -380,6 +369,11 @@ function renderPhotosGrid(photos, targetContainer = elements.photosGrid) {
         keys.sort((a, b) => b.localeCompare(a));
     } else {
         keys.sort((a, b) => a.localeCompare(b));
+    }
+
+    if (window.PredictiveSkeleton) {
+        const snapKey = window.PredictiveSkeleton.inferKey(targetContainer);
+        window.PredictiveSkeleton.saveSnapshot(snapKey, groups, keys);
     }
     
     const containerWidth = targetContainer.clientWidth || window.innerWidth;
@@ -434,7 +428,7 @@ function renderPhotosGrid(photos, targetContainer = elements.photosGrid) {
             }
 
             card.innerHTML = `
-                <img src="/api/photo/thumbnail/${encodedPath}?s=${photo.size}" alt="${photo.filename}" loading="lazy">
+                <img src="/api/photo/thumbnail/${encodedPath}?s=${photo.size}" alt="${photo.filename}" width="${photo.width || 300}" height="${photo.height || 300}" loading="lazy" decoding="async">
                 ${badgesHTML}
                 <div class="photo-card-select-overlay">
                     <div class="select-checkbox"><i data-lucide="check"></i></div>
@@ -443,6 +437,9 @@ function renderPhotosGrid(photos, targetContainer = elements.photosGrid) {
                     ${photo.place_name ? '<div class="card-badge"><i data-lucide="map-pin"></i></div>' : ''}
                 </div>
             `;
+            card.setAttribute('tabindex', '0');
+            card.setAttribute('role', 'button');
+            card.setAttribute('aria-label', photo.filename || 'Photo');
             
             const stackBadge = card.querySelector('.stack-badge');
             if (stackBadge) {
@@ -475,7 +472,17 @@ function renderPhotosGrid(photos, targetContainer = elements.photosGrid) {
                     openLightbox(photo.path);
                 }
             });
+            card.addEventListener('keydown', (e) => {
+                if (e.target !== card) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openLightbox(photo.path);
+                }
+            });
             
+            if (window.PredictiveSkeleton) {
+                window.PredictiveSkeleton.attachImageReveal(card, card.querySelector('img'));
+            }
             frag.appendChild(card);
         });
         
@@ -505,6 +512,49 @@ function renderPhotosGrid(photos, targetContainer = elements.photosGrid) {
             }
         });
     }, { rootMargin: '1000px' });
+
+    // Predictive lookahead prefetcher: pre-warms upcoming thumbnails 2200px ahead of scroll
+    if (!window._prefetchedThumbUrls) window._prefetchedThumbUrls = new Set();
+    const prefetchQueue = [];
+    let prefetchActive = 0;
+
+    function pumpPrefetchQueue() {
+        while (prefetchActive < 4 && prefetchQueue.length > 0) {
+            const url = prefetchQueue.shift();
+            if (!url || window._prefetchedThumbUrls.has(url)) continue;
+            if (window._prefetchedThumbUrls.size > 600) {
+                window._prefetchedThumbUrls.clear();
+            }
+            window._prefetchedThumbUrls.add(url);
+            prefetchActive++;
+            const preImg = new Image();
+            const done = () => {
+                prefetchActive--;
+                pumpPrefetchQueue();
+            };
+            preImg.onload = done;
+            preImg.onerror = done;
+            preImg.src = url;
+        }
+    }
+
+    targetContainer._prefetchObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            const dateKey = entry.target.dataset.dateKey;
+            targetContainer._prefetchObserver.unobserve(entry.target);
+            const raw = groups[dateKey];
+            if (!raw) return;
+            const items = buildVisibleItems(raw);
+            items.forEach(photo => {
+                const url = `/api/photo/thumbnail/${encodeURIComponent(photo.path)}?s=${photo.size}`;
+                if (!window._prefetchedThumbUrls.has(url)) {
+                    prefetchQueue.push(url);
+                }
+            });
+        });
+        pumpPrefetchQueue();
+    }, { rootMargin: '2200px 0px' });
     
     keys.forEach(dateKey => {
         const datePhotosRaw = groups[dateKey];
@@ -585,6 +635,9 @@ function renderPhotosGrid(photos, targetContainer = elements.photosGrid) {
         fragment.appendChild(groupDiv);
         
         targetContainer._renderObserver.observe(grid);
+        if (targetContainer._prefetchObserver) {
+            targetContainer._prefetchObserver.observe(grid);
+        }
     });
     
     targetContainer.appendChild(fragment);

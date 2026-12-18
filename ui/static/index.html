@@ -42,6 +42,7 @@
     </script>
 
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script>
     if (window.location.href.indexOf('nocache=') === -1) {
         window.addEventListener('DOMContentLoaded', function() {
@@ -85,7 +86,7 @@
     
     
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="/static/style.css?v=411">
+    <link rel="stylesheet" href="/static/style.css?v=427">
     <link rel="stylesheet" href="/static/select_modernizer.css?v=411">
 
     <!-- Phase 1: High-End UI Libraries -->
@@ -191,26 +192,30 @@
             
             <!-- Top Action Header -->
             <header class="top-header">
+                <button type="button" class="header-brand" id="header-brand-btn" onclick="if(typeof switchView==='function') switchView('memories')" aria-label="Project Gallery One — Home" title="Project Gallery One">
+                    <span class="brand-prefix">Project</span>
+                    <span class="brand-name">Gallery One</span>
+                </button>
                 <div class="search-container">
                     <i data-lucide="search" class="search-icon"></i>
-                    <input type="text" id="search-input" placeholder=" " autocomplete="off">
+                    <input type="text" id="search-input" placeholder=" " autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggestions" aria-haspopup="listbox">
                     <div id="search-placeholder-loop" class="search-placeholder-loop">
                         <span class="static-text">Search for</span>
                         <span class="loop-container">
-                            <span class="loop-item">"videos from last summer"</span>
-                            <span class="loop-item">"New York City"</span>
-                            <span class="loop-item">"mom and dad"</span>
-                            <span class="loop-item">"sunset at the beach"</span>
-                            <span class="loop-item">"IMG_4021"</span>
-                            <span class="loop-item">"golden retriever"</span>
-                            <span class="loop-item">"August 2023"</span>
-                            <span class="loop-item">"wedding"</span>
+                            <span class="loop-item">“videos from last summer”</span>
+                            <span class="loop-item">“New York City”</span>
+                            <span class="loop-item">“mom and dad”</span>
+                            <span class="loop-item">“sunset at the beach”</span>
+                            <span class="loop-item">“IMG_4021”</span>
+                            <span class="loop-item">“golden retriever”</span>
+                            <span class="loop-item">“August 2023”</span>
+                            <span class="loop-item">“wedding”</span>
                         </span>
                     </div>
                     <span class="search-kbd" id="search-kbd">Ctrl K</span>
                     <button id="clear-search-btn" class="hidden"><i data-lucide="x"></i></button>
                     <!-- Search Autocomplete Suggestions -->
-                    <div id="search-suggestions" class="search-suggestions hidden"></div>
+                    <div id="search-suggestions" class="search-suggestions hidden" role="listbox" aria-label="Search suggestions"></div>
                 </div>
                 
                 <div class="header-actions">
@@ -219,18 +224,18 @@
                         <span id="select-count">0 selected</span>
                         <div class="multiselect-actions">
                             <button id="multi-album-btn" class="btn btn-secondary">
-                                <i data-lucide="folder-plus"></i> Add to Album
+                                <i data-lucide="folder-plus"></i> Add to album
                             </button>
                             <button id="multi-copy-btn" class="btn btn-secondary" title="Copy photo image to clipboard (Ctrl+V to paste in Discord/etc)">
-                                <i data-lucide="copy" style="width:16px; height:16px;"></i> Copy Photo
+                                <i data-lucide="copy" style="width:16px; height:16px;"></i> Copy photo
                             </button>
                             <button id="multi-archive-btn" class="btn btn-secondary" title="Archive selected photos">
                                 <i data-lucide="archive" style="width:16px; height:16px;"></i> Archive
                             </button>
+                            <button id="multi-scan-btn" class="btn btn-secondary" title="Rescan selected for faces & metadata"><i data-lucide="scan-face" style="width:16px; height:16px;"></i> Rescan metadata</button>
                             <button id="multi-trash-btn" class="btn btn-danger" title="Move selected to Trash">
-                                <i data-lucide="trash-2" style="width:16px; height:16px;"></i> Move to Trash
+                                <i data-lucide="trash-2" style="width:16px; height:16px;"></i> Move to trash
                             </button>
-                            <button id="multi-scan-btn" class="btn btn-secondary" title="Rescan selected for faces & metadata"><i data-lucide="scan-face" style="width:16px; height:16px;"></i> Rescan</button>
                             <button id="multi-deselect-btn" class="btn btn-icon" onclick="clearSelection()" title="Clear selection">
                                 <i data-lucide="x"></i>
                             </button>
@@ -354,9 +359,9 @@
             
             <!-- Active Filters Panel -->
             <div class="filters-panel hidden" id="filters-panel">
-                <span class="filters-label">Active Filters:</span>
+                <span class="filters-label">Active filters:</span>
                 <div id="active-filters-list" class="active-filters-list"></div>
-                <button id="clear-filters-btn" class="btn-clear-all">Clear All</button>
+                <button id="clear-filters-btn" class="btn-clear-all"><i data-lucide="x"></i> Clear all filters</button>
             </div>
             
             <!-- Content Views -->
@@ -443,7 +448,11 @@
                             <!-- Loaded dynamically -->
                         </div>
                         
-                        <div id="unnamed-people-section">
+                        <div id="unnamed-people-section" class="common-region-card">
+                            <div class="common-region-header">
+                                <h3>Unnamed face clusters</h3>
+                                <span class="section-subtitle">Type a name or click an avatar to label someone</span>
+                            </div>
 
                             <div class="people-grid" id="unnamed-people-grid-root">
                                 <!-- Loaded dynamically -->
@@ -750,17 +759,17 @@
                     <div class="settings-grid">
                     <!-- Card 1: Directory & Scanning -->
                     <div class="settings-card">
-                        <h3>Scanning Operations</h3>
+                        <h3>Scanning operations</h3>
                         <p class="settings-desc">Manage the local directory containing your personal photos and manually trigger scans to track missing or new files.</p>
                         
                         <div class="settings-item">
                             <div class="settings-item-info">
-                                <span class="settings-item-header">Scanned Folder</span>
+                                <label for="scan-folder-input" class="settings-item-header">Scanned folder</label>
                                 <span class="settings-item-desc">System directories and hidden folders are automatically skipped.</span>
                             </div>
                             <div class="settings-action">
                                 <input type="text" id="scan-folder-input" placeholder="e.g. C:\Users\YourName\Pictures" class="input-text" style="width: 250px;">
-                                <button id="start-scan-btn" class="btn btn-primary">Scan Directory</button>
+                                <button id="start-scan-btn" class="btn btn-primary">Scan folder</button>
                             </div>
                         </div>
                         
@@ -775,7 +784,17 @@
                                 </button>
                             </div>
                         </div>
-                        
+
+                        <details class="disclosure-panel">
+                            <summary class="disclosure-summary">
+                                <span class="disclosure-summary-title">
+                                    <i data-lucide="sliders-horizontal" style="width: 16px; height: 16px;"></i>
+                                    <span>Advanced Maintenance &amp; AI Re-indexing</span>
+                                    <span class="disclosure-badge">9 tools</span>
+                                </span>
+                                <i data-lucide="chevron-down" class="disclosure-chevron" style="width: 16px; height: 16px;"></i>
+                            </summary>
+                            <div class="disclosure-content">
                         <div class="settings-item">
                             <div class="settings-item-info">
                                 <span class="settings-item-header">Rescan Metadata</span>
@@ -878,6 +897,8 @@
                                 </button>
                             </div>
                         </div>
+                            </div>
+                        </details>
                         
                         <div id="scan-error-msg" class="error-text hidden" style="margin-top: 16px;"></div>
                         
@@ -1056,6 +1077,31 @@
                                         </div>
                                         <div class="theme-name">Sunset Glow</div>
                                     </div>
+                                    <!-- New Designer Tri-Color Presets -->
+                                    <div class="theme-card" data-theme="japanese-swiss">
+                                        <div class="theme-palette">
+                                            <div style="background: #3D1C4F"></div><div style="background: #4B2461"></div><div style="background: #CF386D"></div><div style="background: #F7D37B"></div>
+                                        </div>
+                                        <div class="theme-name">Japanese Swiss</div>
+                                    </div>
+                                    <div class="theme-card" data-theme="space-age">
+                                        <div class="theme-palette">
+                                            <div style="background: #090D16"></div><div style="background: #121A2D"></div><div style="background: #2E4AD1"></div><div style="background: #BCEAEF"></div>
+                                        </div>
+                                        <div class="theme-name">Space Age</div>
+                                    </div>
+                                    <div class="theme-card" data-theme="neo-swiss">
+                                        <div class="theme-palette">
+                                            <div style="background: #04321E"></div><div style="background: #074228"></div><div style="background: #D72F92"></div><div style="background: #CFF367"></div>
+                                        </div>
+                                        <div class="theme-name">Neo-Swiss</div>
+                                    </div>
+                                    <div class="theme-card" data-theme="ethereal">
+                                        <div class="theme-palette">
+                                            <div style="background: #16112B"></div><div style="background: #1F183B"></div><div style="background: #703DC6"></div><div style="background: #CBEAFB"></div>
+                                        </div>
+                                        <div class="theme-name">Ethereal</div>
+                                    </div>
                                 </div>
                         </div>
 
@@ -1083,32 +1129,38 @@
 
 
 
-                        <div class="settings-item">
-                            <div class="settings-item-info">
-                                <span class="settings-item-header">Hero Image Overrides</span>
+                        <details class="disclosure-panel">
+                            <summary class="disclosure-summary">
+                                <span class="disclosure-summary-title">
+                                    <i data-lucide="image-plus" style="width: 16px; height: 16px;"></i>
+                                    <span>Hero Image Overrides</span>
+                                    <span class="disclosure-badge">Advanced</span>
+                                </span>
+                                <i data-lucide="chevron-down" class="disclosure-chevron" style="width: 16px; height: 16px;"></i>
+                            </summary>
+                            <div class="disclosure-content">
                                 <span class="settings-item-desc">Manually whitelist or blacklist images from the AI Welcome Hero.</span>
-                            </div>
-                        </div>
-                        
-                        <div class="hero-overrides-container" style="display: flex; flex-direction: column; gap: 20px; padding-top: 8px;">
-                            <div class="whitelist-section">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                    <h4 style="margin: 0; font-size: 13px;">Whitelisted Images</h4>
-                                    <button class="btn btn-primary" onclick="openPhotoPicker('whitelist')" style="padding: 4px 12px; font-size: 0.85em;">Add Photos</button>
-                                </div>
-                                <div id="hero-whitelist-grid" class="photo-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; min-height: 80px; background: var(--bg-color); padding: 8px; border-radius: 8px;">
-                                </div>
-                            </div>
+                                <div class="hero-overrides-container" style="display: flex; flex-direction: column; gap: 20px; padding-top: 8px;">
+                                    <div class="whitelist-section">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                            <h4 style="margin: 0; font-size: 13px;">Whitelisted Images</h4>
+                                            <button class="btn btn-primary" onclick="openPhotoPicker('whitelist')" style="padding: 4px 12px; font-size: 0.85em;">Add Photos</button>
+                                        </div>
+                                        <div id="hero-whitelist-grid" class="photo-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; min-height: 80px; background: var(--bg-color); padding: 8px; border-radius: 8px;">
+                                        </div>
+                                    </div>
 
-                            <div class="blacklist-section">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                    <h4 style="margin: 0; font-size: 13px;">Blacklisted Images</h4>
-                                    <button class="btn btn-secondary" onclick="openPhotoPicker('blacklist')" style="padding: 4px 12px; font-size: 0.85em;">Add Photos</button>
-                                </div>
-                                <div id="hero-blacklist-grid" class="photo-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; min-height: 80px; background: var(--bg-color); padding: 8px; border-radius: 8px;">
+                                    <div class="blacklist-section">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                            <h4 style="margin: 0; font-size: 13px;">Blacklisted Images</h4>
+                                            <button class="btn btn-secondary" onclick="openPhotoPicker('blacklist')" style="padding: 4px 12px; font-size: 0.85em;">Add Photos</button>
+                                        </div>
+                                        <div id="hero-blacklist-grid" class="photo-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; min-height: 80px; background: var(--bg-color); padding: 8px; border-radius: 8px;">
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        </details>
                     </div>
                     
                     <!-- Card 4: Data & Storage -->
@@ -1118,55 +1170,67 @@
                         
                         <div class="settings-item">
                             <div class="settings-item-info">
-                                <span class="settings-item-header">Export Cache Data</span>
+                                <span class="settings-item-header">Export cache backup</span>
                                 <span class="settings-item-desc">Download a complete zip backup of your database, face thumbnails, and settings.</span>
                             </div>
                             <div class="settings-action">
                                 <button id="btn-export-cache" class="btn btn-secondary">
-                                    <i data-lucide="download"></i> Export Data
+                                    <i data-lucide="download"></i> Export backup (.zip)
                                 </button>
                             </div>
                         </div>
 
                         <div class="settings-item">
                             <div class="settings-item-info">
-                                <span class="settings-item-header">Import Cache Data</span>
+                                <span class="settings-item-header">Restore cache backup</span>
                                 <span class="settings-item-desc">Restore a previously exported cache zip file. This will overwrite current data.</span>
                             </div>
                             <div class="settings-action">
                                 <input type="file" id="import-cache-input" accept=".zip" style="display: none;">
                                 <button id="btn-import-cache" class="btn btn-secondary">
-                                    <i data-lucide="upload"></i> Import Data
+                                    <i data-lucide="upload"></i> Restore backup (.zip)
                                 </button>
                             </div>
                         </div>
                         
-                        <div class="settings-item">
-                            <div class="settings-item-info">
-                                <span class="settings-item-header" style="color: #ff4757;">Delete All Database Data</span>
-                                <span class="settings-item-desc">Permanently erase the entire database, mapped faces, and all cache. Cannot be undone!</span>
+                        <details class="disclosure-panel">
+                            <summary class="disclosure-summary">
+                                <span class="disclosure-summary-title" style="color: var(--oklch-danger);">
+                                    <i data-lucide="alert-triangle" style="width: 16px; height: 16px;"></i>
+                                    <span>Danger zone</span>
+                                    <span class="disclosure-badge" style="color: color-mix(in oklch, var(--oklch-danger) 68%, white); background: color-mix(in oklch, var(--oklch-danger) 15%, transparent);">Irreversible</span>
+                                </span>
+                                <i data-lucide="chevron-down" class="disclosure-chevron" style="width: 16px; height: 16px;"></i>
+                            </summary>
+                            <div class="disclosure-content">
+                                <div class="settings-item">
+                                    <div class="settings-item-info">
+                                        <span class="settings-item-header" style="color: color-mix(in oklch, var(--oklch-danger) 72%, white);">Erase all database data</span>
+                                        <span class="settings-item-desc">Permanently erase the entire database, mapped faces, and all cache. Cannot be undone.</span>
+                                    </div>
+                                    <div class="settings-action">
+                                        <button id="btn-delete-database" class="btn btn-primary" style="background: color-mix(in oklch, var(--oklch-danger) 78%, #1e1014); border: 1px solid color-mix(in oklch, var(--oklch-danger) 45%, transparent); color: color-mix(in oklch, var(--oklch-danger) 12%, #ffffff);">
+                                            <i data-lucide="trash-2"></i> Erase database &amp; cache
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="settings-action">
-                                <button id="btn-delete-database" class="btn btn-primary" style="background-color: #ff4757; border-color: #ff4757;">
-                                    <i data-lucide="trash-2"></i> Delete Data
-                                </button>
-                            </div>
-                        </div>
+                        </details>
                     </div>
 
                     <!-- Card 5: App Updates -->
                     <div class="settings-card">
-                        <h3>App Updates</h3>
+                        <h3>App updates</h3>
                         <p class="settings-desc">Keep your app up to date with the latest features from GitHub.</p>
                         
                         <div class="settings-item">
                             <div class="settings-item-info">
-                                <span class="settings-item-header">Check for Updates</span>
+                                <span class="settings-item-header">Check for updates</span>
                                 <span class="settings-item-desc">Automatically download and apply the latest update.</span>
                             </div>
                             <div class="settings-action">
                                 <button id="btn-update-app" class="btn btn-secondary">
-                                    <i data-lucide="refresh-cw"></i> Update Now
+                                    <i data-lucide="refresh-cw"></i> Check &amp; install updates
                                 </button>
                             </div>
                         </div>
@@ -1534,15 +1598,15 @@
 
 </style>
     <div id="lightbox-modal" class="lightbox-modal hidden info-open">
-        <button class="lightbox-nav-btn prev-btn" id="lightbox-prev-btn"><i data-lucide="chevron-left"></i></button>
-        <button class="lightbox-nav-btn next-btn" id="lightbox-next-btn"><i data-lucide="chevron-right"></i></button>
+        <button class="lightbox-nav-btn prev-btn" id="lightbox-prev-btn" title="Previous photo (Left arrow)"><i data-lucide="chevron-left"></i></button>
+        <button class="lightbox-nav-btn next-btn" id="lightbox-next-btn" title="Next photo (Right arrow)"><i data-lucide="chevron-right"></i></button>
         
         <div class="lightbox-main">
-            <button class="lightbox-close-btn" id="lightbox-close-btn"><i data-lucide="x"></i></button>
+            <button class="lightbox-close-btn" id="lightbox-close-btn" title="Close (Esc)"><i data-lucide="x"></i></button>
             <button class="lightbox-refresh-btn" id="lightbox-refresh-btn" title="Refresh Photo Data (Metadata, Faces, Places)"><i data-lucide="refresh-cw"></i></button>
             <button class="lightbox-share-btn" id="lightbox-share-btn" title="Share Media"><i data-lucide="share"></i></button>
-            <button class="lightbox-favorite-btn" id="lightbox-favorite-btn" title="Add to Favorites"><i data-lucide="heart"></i></button>
-            <button class="lightbox-info-toggle" id="lightbox-info-toggle" title="Toggle Info Panel" style="background-color: var(--accent-color);"><i data-lucide="info"></i></button>
+            <button class="lightbox-favorite-btn" id="lightbox-favorite-btn" title="Add to Favorites (F)"><i data-lucide="heart"></i></button>
+            <button class="lightbox-info-toggle" id="lightbox-info-toggle" title="Toggle Info Panel (I)" style="background-color: var(--accent-color);"><i data-lucide="info"></i></button>
             
             <div class="lightbox-image-wrapper" id="lightbox-image-wrapper-element" style="position: relative;">
                 <!-- Removed dynamic blurred backing -->
@@ -1757,7 +1821,7 @@
                 </div>
 
                 <button id="lightbox-archive-btn" class="btn btn-secondary" style="width:100%; justify-content:center; display:flex; align-items:center; gap:8px; height: 38px; margin-top: 4px;">
-                    <i data-lucide="archive" style="width:16px; height:16px;"></i> Archive Photo
+                    <i data-lucide="archive" style="width:16px; height:16px;"></i> Archive photo
                 </button>
                 <button id="lightbox-trash-btn" class="btn btn-secondary" style="width:100%; justify-content:center; background-color:rgba(239,68,68,0.12); color:#ef4444; border-color:rgba(239,68,68,0.2); display:flex; align-items:center; gap:8px; height: 38px;">
                     <i data-lucide="trash-2" style="width:16px; height:16px;"></i> Move to Trash
@@ -1773,12 +1837,15 @@
     <!-- Modal: Create Album -->
     <div id="create-album-modal" class="dialog-overlay hidden">
         <div class="dialog-card">
-            <h3>Create Virtual Album</h3>
-            <input type="text" id="new-album-name-input" placeholder="Album name..." class="input-text">
+            <h3>Create virtual album</h3>
+            <div>
+                <label for="new-album-name-input" class="field-label">Album name</label>
+                <input type="text" id="new-album-name-input" placeholder="e.g. Summer trip 2026" class="input-text" style="width: 100%;">
+            </div>
             <div id="create-album-error" class="error-text hidden"></div>
             <div class="dialog-actions">
                 <button id="cancel-create-album-btn" class="btn btn-secondary">Cancel</button>
-                <button id="confirm-create-album-btn" class="btn btn-primary">Create</button>
+                <button id="confirm-create-album-btn" class="btn btn-primary">Create album</button>
             </div>
         </div>
     </div>
@@ -1786,18 +1853,18 @@
     <!-- Modal: Add Selected to Album -->
     <div id="add-to-album-modal" class="dialog-overlay hidden">
         <div class="dialog-card">
-            <h3>Add Selected to Album</h3>
+            <h3>Add selected to album</h3>
             <div class="album-list-selector" id="add-to-album-list">
                 <!-- Loaded dynamically -->
             </div>
             
-            <div style="margin-top: 15px; margin-bottom: 8px; font-size: 13px; font-weight: 500; color: var(--text-color);">Or create new album:</div>
-            <input type="text" id="add-to-new-album-input" class="input-text" placeholder="Type new album name..." style="margin-bottom: 20px;">
+            <label for="add-to-new-album-input" class="field-label" style="margin-top: 15px;">Or create new album</label>
+            <input type="text" id="add-to-new-album-input" class="input-text" placeholder="e.g. Road trip" style="margin-bottom: 20px;">
             <div id="add-to-album-error" class="error-text hidden" style="margin-bottom: 10px;"></div>
             
             <div class="dialog-actions">
                 <button id="cancel-add-album-btn" class="btn btn-secondary">Cancel</button>
-                <button id="confirm-add-album-btn" class="btn btn-primary" disabled>Add to Album</button>
+                <button id="confirm-add-album-btn" class="btn btn-primary" disabled>Add to album</button>
             </div>
         </div>
     </div>
@@ -1805,16 +1872,18 @@
     <!-- Modal: Name Manual Face -->
     <div id="manual-face-modal" class="dialog-overlay hidden">
         <div class="dialog-card">
-            <h3>Add Person Label</h3>
-            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Type a name for this person or select from existing people.</p>
-            <input type="text" id="manual-face-name-input" placeholder="Type person's name..." class="input-text" style="margin-bottom: 8px;">
+            <h3>Add person label</h3>
+            <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px;">Enter a name for this person or choose someone from your library.</p>
+            <label for="manual-face-name-input" class="field-label">Person name</label>
+            <input type="text" id="manual-face-name-input" placeholder="e.g. Alex Morgan" class="input-text" style="margin-bottom: 10px;">
+            <label for="manual-face-select-existing" class="field-label">Existing person</label>
             <select id="manual-face-select-existing"  >
-                <option value="">-- Or select existing person --</option>
+                <option value="">Choose an existing person</option>
             </select>
             <div id="manual-face-error" class="error-text hidden" style="margin-bottom: 10px;"></div>
             <div class="dialog-actions">
                 <button id="cancel-manual-face-btn" class="btn btn-secondary">Cancel</button>
-                <button id="confirm-manual-face-btn" class="btn btn-primary">Save Label</button>
+                <button id="confirm-manual-face-btn" class="btn btn-primary">Save person label</button>
             </div>
         </div>
     </div>
@@ -1822,15 +1891,16 @@
     <!-- Modal: Add Person to Video (dropdown only, no face crop) -->
     <div id="video-person-modal" class="dialog-overlay hidden">
         <div class="dialog-card">
-            <h3 style="display:flex; align-items:center; gap:8px;"><i data-lucide="user-plus" style="width:18px;height:18px;"></i> Tag Person in Video</h3>
-            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">Select an existing named person to tag in this video.</p>
+            <h3 style="display:flex; align-items:center; gap:8px;"><i data-lucide="user-plus" style="width:18px;height:18px;"></i> Tag person in video</h3>
+            <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;">Choose an existing named person to tag in this video.</p>
+            <label for="video-person-select" class="field-label">Person</label>
             <select id="video-person-select"  >
-                <option value="">-- Select a person --</option>
+                <option value="">Choose a person</option>
             </select>
             <div id="video-person-error" class="error-text hidden" style="margin-bottom: 10px;"></div>
             <div class="dialog-actions">
                 <button id="cancel-video-person-btn" class="btn btn-secondary">Cancel</button>
-                <button id="confirm-video-person-btn" class="btn btn-primary">Tag Person</button>
+                <button id="confirm-video-person-btn" class="btn btn-primary">Tag person</button>
             </div>
         </div>
     </div>
@@ -1852,11 +1922,14 @@
     <!-- Modal: Rename Album -->
     <div id="rename-album-modal" class="dialog-overlay hidden">
         <div class="dialog-card" style="max-width: 400px; width: 90%;">
-            <h3>Rename Album</h3>
-            <input type="text" id="rename-album-input" class="search-input" style="width: 100%; margin: 20px 0; padding: 12px; font-size: 16px; border-radius: 8px;" placeholder="New Album Name">
+            <h3>Rename album</h3>
+            <div style="margin: 12px 0 8px;">
+                <label for="rename-album-input" class="field-label">Album name</label>
+                <input type="text" id="rename-album-input" class="search-input" style="width: 100%; padding: 12px; font-size: 15px; border-radius: 8px;" placeholder="e.g. Family holidays">
+            </div>
             <div class="dialog-actions">
                 <button id="cancel-rename-album-btn" class="btn btn-secondary">Cancel</button>
-                <button id="save-rename-album-btn" class="btn btn-primary">Save</button>
+                <button id="save-rename-album-btn" class="btn btn-primary">Save album name</button>
             </div>
         </div>
     </div>
@@ -1864,15 +1937,18 @@
     <!-- Modal: Retag Face -->
     <div id="retag-face-modal" class="dialog-overlay hidden">
         <div class="dialog-card" style="max-width: 400px; width: 90%;">
-            <h3>Retag Face</h3>
-            <p style="font-size: 14px; color: var(--text-muted); margin-top: 5px; text-align: left;">Assign this face to an existing person or type a new name.</p>
-            <input type="text" id="retag-face-input" list="retag-people-list" class="search-input" style="width: 100%; margin: 15px 0; padding: 12px; font-size: 16px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--surface-color); color: var(--text-color);" placeholder="Person Name (leave blank for unknown)">
+            <h3>Retag face</h3>
+            <p style="font-size: 14px; color: var(--text-muted); margin-top: 5px; text-align: left;">Assign this face to an existing person or enter a new name.</p>
+            <div style="margin: 12px 0 8px;">
+                <label for="retag-face-input" class="field-label">Person name</label>
+                <input type="text" id="retag-face-input" list="retag-people-list" class="search-input" style="width: 100%; padding: 12px; font-size: 15px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--surface-color); color: var(--text-color);" placeholder="Leave blank for unknown">
+            </div>
             <datalist id="retag-people-list">
                 <!-- Loaded dynamically -->
             </datalist>
             <div class="dialog-actions">
                 <button id="cancel-retag-face-btn" class="btn btn-secondary">Cancel</button>
-                <button id="save-retag-face-btn" class="btn btn-primary">Save</button>
+                <button id="save-retag-face-btn" class="btn btn-primary">Apply person tag</button>
             </div>
         </div>
     </div>
@@ -1904,14 +1980,15 @@
     <div id="hero-photo-picker-modal" class="dialog-overlay hidden">
         <div class="dialog-card" style="max-width: 800px; width: 90%; height: 80vh; display: flex; flex-direction: column;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h3 id="hero-photo-picker-title">Select Photos</h3>
-                <div>
-                    <button class="btn btn-secondary" onclick="closeHeroPhotoPicker()" style="margin-right: 8px;">Cancel</button>
-                    <button id="save-overrides-btn" class="btn btn-primary" onclick="saveHeroOverrides()">Save Selected</button>
+                <h3 id="hero-photo-picker-title">Select photos</h3>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-secondary" onclick="closeHeroPhotoPicker()">Cancel</button>
+                    <button id="save-overrides-btn" class="btn btn-primary" onclick="saveHeroOverrides()">Save selected photos</button>
                 </div>
             </div>
             <div style="margin-bottom: 16px;">
-                <input type="text" id="hero-photo-picker-search" class="input-text" placeholder="Search by filename or place..." style="width: 100%;" onkeyup="if(event.key === 'Enter') searchHeroPhotoPicker()">
+                <label for="hero-photo-picker-search" class="field-label">Search by filename or place</label>
+                <input type="text" id="hero-photo-picker-search" class="input-text" placeholder="e.g. beach or IMG_4021" style="width: 100%;" onkeyup="if(event.key === 'Enter') searchHeroPhotoPicker()">
             </div>
             <div id="hero-photo-picker-grid" class="photo-grid" style="flex: 1; overflow-y: auto; gap: 8px; align-content: start; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));">
                 <!-- Filled via JS -->
@@ -1924,39 +2001,39 @@
     <script src="/static/js/api.js?v=407"></script>
     <script src="/static/js/globals.js?v=407"></script>
     <script src="/static/js/search.js?v=407"></script>
-    <script src="/static/js/selection.js?v=407"></script>
+    <script src="/static/js/selection.js?v=408"></script>
     <script src="/static/js/metadata.js?v=407"></script>
-    <script src="/static/js/scanner.js?v=407"></script>
+    <script src="/static/js/scanner.js?v=409"></script>
     <!-- Export Options Modal -->
     <div id="export-options-modal" class="retarget-modal-overlay hidden" style="z-index: 9999; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(5px); background: rgba(0,0,0,0.6);">
         <div class="retarget-modal-content" style="max-width: 450px; padding: 30px; background: var(--bg-card); border-radius: 16px; border: 1px solid var(--border-color); box-shadow: 0 10px 40px rgba(0,0,0,0.5);">
-            <h2 class="siena-layer" data-depth="20" style="margin-top: 0; color: var(--text-color); font-size: 20px; font-weight: 600;">Selective Export</h2>
-            <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">Select which data you want to include in the backup zip.</p>
+            <h2 class="siena-layer" data-depth="20" style="margin-top: 0; color: var(--text-color); font-size: 20px; font-weight: 600;">Selective export</h2>
+            <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">Choose which data to include in your backup zip (safe defaults are preselected).</p>
             
             <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px;">
                 <label style="display: flex; align-items: center; gap: 10px; color: var(--text-color); font-size: 14px; cursor: pointer;">
-                    <input type="checkbox" id="exp-photos" checked> Base Metadata (Paths, Favorites, Archives, Trash, Object Recognition & Settings)
+                    <input type="checkbox" id="exp-photos" checked> Base metadata (paths, favorites, archives, trash, objects &amp; settings)
                 </label>
                 <label style="display: flex; align-items: center; gap: 10px; color: var(--text-color); font-size: 14px; cursor: pointer;">
-                    <input type="checkbox" id="exp-albums" checked> Albums Data
+                    <input type="checkbox" id="exp-albums" checked> Albums data
                 </label>
                 <label style="display: flex; align-items: center; gap: 10px; color: var(--text-color); font-size: 14px; cursor: pointer;">
-                    <input type="checkbox" id="exp-faces" checked> People & Face Names (Database)
+                    <input type="checkbox" id="exp-faces" checked> People &amp; face names
                 </label>
                 <label style="display: flex; align-items: center; gap: 10px; color: var(--text-color); font-size: 14px; cursor: pointer;">
-                    <input type="checkbox" id="exp-face-imgs" checked> Face Image Crops (Physical files)
+                    <input type="checkbox" id="exp-face-imgs" checked> Face thumbnail crops
                 </label>
                 <label style="display: flex; align-items: center; gap: 10px; color: var(--text-color); font-size: 14px; cursor: pointer;">
-                    <input type="checkbox" id="exp-thumbs" checked> Thumbnails Cache (Physical files)
+                    <input type="checkbox" id="exp-thumbs" checked> Photo thumbnail cache
                 </label>
                 <label style="display: flex; align-items: center; gap: 10px; color: var(--text-color); font-size: 14px; cursor: pointer;">
-                    <input type="checkbox" id="exp-ai" checked> AI Hero Data Cache
+                    <input type="checkbox" id="exp-ai" checked> AI hero aesthetic cache
                 </label>
             </div>
             
             <div style="display: flex; justify-content: flex-end; gap: 12px;">
                 <button class="btn btn-secondary" onclick="const m=document.getElementById('export-options-modal'); m.classList.remove('visible'); setTimeout(()=>m.classList.add('hidden'), 300);">Cancel</button>
-                <button class="btn btn-primary" id="confirm-export-btn">Download Backup</button>
+                <button class="btn btn-primary" id="confirm-export-btn">Download backup (.zip)</button>
             </div>
         </div>
     </div>
@@ -1999,17 +2076,17 @@
     <script src="/static/js/ui_drawing.js?v=407"></script>
     <script src="/static/js/ai_training.js?v=407"></script>
     <script src="/static/js/views/stats_heatmap.js?v=410"></script>
-    <script src="/static/js/core.js?v=410"></script>
+    <script src="/static/js/core.js?v=416"></script>
     <script src="/static/js/story_viewer.js?v=409"></script>
-    <script src="/static/js/lightbox.js?v=409"></script>
-    <script src="/static/js/views/photos.js?v=409"></script>
-    <script src="/static/js/views/albums.js?v=409"></script>
-    <script src="/static/js/views/people.js?v=409"></script>
-    <script src="/static/js/views/places.js?v=409"></script>
-    <script src="/static/js/views/memories.js?v=409"></script>
+    <script src="/static/js/lightbox.js?v=411"></script>
+    <script src="/static/js/views/photos.js?v=411"></script>
+    <script src="/static/js/views/albums.js?v=411"></script>
+    <script src="/static/js/views/people.js?v=413"></script>
+    <script src="/static/js/views/places.js?v=411"></script>
+    <script src="/static/js/views/memories.js?v=410"></script>
     <script src="/static/js/views/stats.js?v=411"></script>
-    <script src="/static/js/views/duplicates.js?v=409"></script>
-    <script src="/static/js/views/trash.js?v=409"></script>
+    <script src="/static/js/views/duplicates.js?v=410"></script>
+    <script src="/static/js/views/trash.js?v=411"></script>
         <script src="/static/js/views/settings.js?v=410"></script>
     <script>
         if ('serviceWorker' in navigator) {

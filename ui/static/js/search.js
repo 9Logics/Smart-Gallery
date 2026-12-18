@@ -232,6 +232,60 @@ function showSmartSearchToast() {
 
 // Fetch & Load Photos
 let searchDebounceTimer = null;
+let activeSuggestionIndex = -1;
+
+function getSuggestionOptions() {
+    if (!elements.searchSuggestions) return [];
+    return Array.from(elements.searchSuggestions.querySelectorAll('.suggestion-item'));
+}
+
+function syncComboboxAria(isExpanded) {
+    if (!elements.searchInput) return;
+    elements.searchInput.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+    if (!isExpanded) {
+        elements.searchInput.removeAttribute('aria-activedescendant');
+    }
+}
+
+function openSuggestionsDropdown() {
+    if (!elements.searchSuggestions) return;
+    elements.searchSuggestions.classList.remove('hidden');
+    activeSuggestionIndex = -1;
+    syncComboboxAria(true);
+}
+
+function closeSuggestionsDropdown() {
+    if (!elements.searchSuggestions) return;
+    elements.searchSuggestions.classList.add('hidden');
+    activeSuggestionIndex = -1;
+    getSuggestionOptions().forEach(opt => {
+        opt.classList.remove('is-active');
+        opt.setAttribute('aria-selected', 'false');
+    });
+    syncComboboxAria(false);
+}
+
+function setActiveSuggestion(index) {
+    const opts = getSuggestionOptions();
+    if (opts.length === 0) {
+        activeSuggestionIndex = -1;
+        elements.searchInput?.removeAttribute('aria-activedescendant');
+        return;
+    }
+    const normalized = ((index % opts.length) + opts.length) % opts.length;
+    activeSuggestionIndex = normalized;
+    opts.forEach((opt, i) => {
+        const selected = i === normalized;
+        opt.classList.toggle('is-active', selected);
+        opt.setAttribute('aria-selected', selected ? 'true' : 'false');
+    });
+    const activeEl = opts[normalized];
+    if (activeEl && activeEl.id && elements.searchInput) {
+        elements.searchInput.setAttribute('aria-activedescendant', activeEl.id);
+        activeEl.scrollIntoView({ block: 'nearest' });
+    }
+}
+
 function handleSearchInput() {
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = setTimeout(() => {
@@ -241,6 +295,7 @@ function handleSearchInput() {
 
 function showDefaultSearchSuggestions() {
     elements.searchSuggestions.innerHTML = '';
+    activeSuggestionIndex = -1;
     
     // Top People Row
     const peopleRowContainer = document.createElement('div');
@@ -308,6 +363,7 @@ function showDefaultSearchSuggestions() {
             const clearBtn = document.getElementById('clear-search-btn');
             if (clearBtn) clearBtn.classList.remove('hidden');
             elements.searchSuggestions.classList.add('hidden');
+            syncComboboxAria(false);
             applyFilters();
         });
     });
@@ -339,16 +395,17 @@ function showDefaultSearchSuggestions() {
             const searchInputEl = document.getElementById('search-input');
             if (searchInputEl) searchInputEl.value = 'Haryana';
             applyFilters();
-            elements.searchSuggestions.classList.add('hidden');
+            closeSuggestionsDropdown();
         });
     }
     
-    elements.searchSuggestions.classList.remove('hidden');
+    openSuggestionsDropdown();
     if (window.lucide) lucide.createIcons();
 }
 
 async function executeSearchSuggestions() {
     const val = elements.searchInput.value.trim().toLowerCase();
+    activeSuggestionIndex = -1;
     
     if (val.length > 0) {
         elements.clearSearchBtn.classList.remove('hidden');
@@ -449,6 +506,7 @@ async function executeSearchSuggestions() {
             const clearBtn = document.getElementById('clear-search-btn');
             if (clearBtn) clearBtn.classList.remove('hidden');
             elements.searchSuggestions.classList.add('hidden');
+            syncComboboxAria(false);
             applyFilters();
         });
     });
@@ -481,6 +539,7 @@ async function executeSearchSuggestions() {
             const clearBtn = document.getElementById('clear-search-btn');
             if (clearBtn) clearBtn.classList.remove('hidden');
             elements.searchSuggestions.classList.add('hidden');
+            syncComboboxAria(false);
             applyFilters();
         });
     });
@@ -516,9 +575,9 @@ async function executeSearchSuggestions() {
     }
     
     if (elements.searchSuggestions.children.length > 0) {
-        elements.searchSuggestions.classList.remove('hidden');
+        openSuggestionsDropdown();
     } else {
-        elements.searchSuggestions.classList.add('hidden');
+        closeSuggestionsDropdown();
     }
     
     // Performance fix: Batch icon creation instead of running in a loop
@@ -527,7 +586,11 @@ async function executeSearchSuggestions() {
 
 function createSuggestionItem(iconName, text, type, onClick, imgUrl = null) {
     const div = document.createElement('div');
+    const optionIdx = elements.searchSuggestions.querySelectorAll('.suggestion-item').length;
     div.className = 'suggestion-item';
+    div.id = `search-option-${optionIdx}`;
+    div.setAttribute('role', 'option');
+    div.setAttribute('aria-selected', 'false');
     
     let iconHtml = `<i data-lucide="${iconName}"></i>`;
     if (imgUrl) {
@@ -540,14 +603,21 @@ function createSuggestionItem(iconName, text, type, onClick, imgUrl = null) {
         ${iconHtml}
         <span>${text}</span>
         <span class="type-badge">${type}</span>
-        ${filtersActive ? `<button class="suggestion-append-btn" title="Add to active filters"><i data-lucide="plus"></i></button>` : ''}
+        ${filtersActive ? `<button class="suggestion-append-btn" type="button" tabindex="-1" title="Add to active filters"><i data-lucide="plus"></i></button>` : ''}
     `;
+
+    div.addEventListener('mouseenter', () => {
+        const opts = getSuggestionOptions();
+        const idx = opts.indexOf(div);
+        if (idx !== -1) setActiveSuggestion(idx);
+    });
     
     if (filtersActive) {
         // Main click area still replaces/sets the filter
         div.addEventListener('click', (e) => {
             if (e.target.closest('.suggestion-append-btn')) return;
             onClick();
+            closeSuggestionsDropdown();
         });
         // The + button appends without clearing existing filters
         const appendBtn = div.querySelector('.suggestion-append-btn');
@@ -555,21 +625,72 @@ function createSuggestionItem(iconName, text, type, onClick, imgUrl = null) {
             appendBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 onClick();
+                closeSuggestionsDropdown();
             });
         }
     } else {
-        div.addEventListener('click', onClick);
+        div.addEventListener('click', () => {
+            onClick();
+            closeSuggestionsDropdown();
+        });
     }
     
     elements.searchSuggestions.appendChild(div);
 }
 
 function handleSearchKeydown(e) {
+    const isHidden = elements.searchSuggestions.classList.contains('hidden');
+    const opts = getSuggestionOptions();
+
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (isHidden) {
+            showDefaultSearchSuggestions();
+            setActiveSuggestion(0);
+        } else {
+            setActiveSuggestion(activeSuggestionIndex + 1);
+        }
+        return;
+    }
+
+    if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!isHidden && opts.length > 0) {
+            const nextIdx = activeSuggestionIndex <= 0 ? opts.length - 1 : activeSuggestionIndex - 1;
+            setActiveSuggestion(nextIdx);
+        }
+        return;
+    }
+
+    if (e.key === 'Home' && !isHidden && opts.length > 0) {
+        e.preventDefault();
+        setActiveSuggestion(0);
+        return;
+    }
+
+    if (e.key === 'End' && !isHidden && opts.length > 0) {
+        e.preventDefault();
+        setActiveSuggestion(opts.length - 1);
+        return;
+    }
+
+    if (e.key === 'Escape' && !isHidden) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeSuggestionsDropdown();
+        return;
+    }
+
     if (e.key === 'Enter') {
+        if (!isHidden && activeSuggestionIndex >= 0 && opts[activeSuggestionIndex]) {
+            e.preventDefault();
+            opts[activeSuggestionIndex].click();
+            return;
+        }
         const val = elements.searchInput.value.trim();
         if (val) {
             state.filters.search = val;
-            elements.searchSuggestions.classList.add('hidden');
+            closeSuggestionsDropdown();
             applyFilters();
         }
     }
@@ -578,7 +699,7 @@ function handleSearchKeydown(e) {
 function clearSearchInput() {
     elements.searchInput.value = '';
     elements.clearSearchBtn.classList.add('hidden');
-    elements.searchSuggestions.classList.add('hidden');
+    closeSuggestionsDropdown();
 }
 
 function clearSearch() {

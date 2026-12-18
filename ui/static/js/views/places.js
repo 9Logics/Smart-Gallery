@@ -1,4 +1,10 @@
 function loadPlaces() {
+    const mainMapEl = document.getElementById('places-main-map');
+    const mapCtrl = mainMapEl && window.MapDotMatrix
+        ? window.MapDotMatrix.getOrCreate(mainMapEl, { spacing: 16, dotRadius: 2.1, showLabel: true })
+        : null;
+    if (mapCtrl) mapCtrl.startLoading(2600);
+
     elements.placesGrid.innerHTML = `
         <div class="loading-state">
             <div class="spinner"></div>
@@ -33,10 +39,19 @@ function renderPlacesMap(mapData) {
         
         // OpenStreetMap default has excellent street & public transport highlighting
         // When combined with our CSS filter, it creates a perfect dark transport map
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        state.placesTileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap',
             maxZoom: 19
         }).addTo(state.placesMapInstance);
+
+        if (window.MapDotMatrix) {
+            window.MapDotMatrix.bindTileLayer(mapContainer, state.placesTileLayer, {
+                spacing: 16,
+                dotRadius: 2.1,
+                showLabel: true,
+                maxWaitMs: 2200
+            });
+        }
     }
     
     // Clear old layers
@@ -152,17 +167,22 @@ function renderPlacesMap(mapData) {
             state.placesMapInstance.fitBounds(bounds, { padding: [50, 50] });
             state.mapViewRetained = true;
         }
+        if (state.placesTileLayer && !state.placesTileLayer.isLoading()) {
+            const ctrl = window.MapDotMatrix?.getOrCreate(mapContainer);
+            if (ctrl) setTimeout(() => ctrl.triggerReveal(), 140);
+        }
     }, 300);
 }
 
 function renderPlaces(cityGroups) {
     if (!cityGroups || cityGroups.length === 0) {
-        elements.placesGrid.innerHTML = `
-            <div class="empty-state">
-                <i data-lucide="map"></i>
-                <p>No place metadata found in scanned images.</p>
-            </div>
-        `;
+        elements.placesGrid.innerHTML = window.renderEmptyStateHTML({
+            icon: 'map',
+            title: 'No places found yet',
+            description: 'Photos with EXIF GPS coordinates are grouped automatically into cities and landmarks here.',
+            ctaLabel: 'Open scan settings',
+            ctaOnclick: "if (typeof switchView === 'function') switchView('settings');"
+        });
         lucide.createIcons();
         return;
     }
@@ -194,9 +214,13 @@ function renderPlaces(cityGroups) {
         subGrid.style.gap = '16px';
         subGrid.style.marginBottom = '32px';
         
-        group.places.forEach(place => {
+        group.places.forEach((place, idx) => {
             const card = document.createElement('div');
-            card.className = 'place-card';
+            card.className = 'place-card stagger-enter';
+            card.style.setProperty('--stagger-idx', idx);
+            card.setAttribute('tabindex', '0');
+            card.setAttribute('role', 'button');
+            card.setAttribute('aria-label', `${place.name}, ${place.count} photo${place.count === 1 ? '' : 's'}`);
             
             if (place.sample_path) {
                 const thumbUrl = `/api/photo/thumbnail/${encodeURIComponent(place.sample_path)}`;
@@ -204,6 +228,7 @@ function renderPlaces(cityGroups) {
             } else {
                 card.style.cssText = `min-height: 150px;`;
             }
+            card.style.setProperty('--stagger-idx', idx);
             
             card.innerHTML = `
                 <div style="z-index: 2; position: relative; width: 100%;">
@@ -212,11 +237,18 @@ function renderPlaces(cityGroups) {
                 </div>
             `;
             
-            card.addEventListener('click', () => {
+            const triggerPlace = () => {
                 state.filters.customPaths = null;
                 state.filters.places = [place.name];
                 updateFiltersUI();
                 switchView('photos');
+            };
+            card.addEventListener('click', triggerPlace);
+            card.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    triggerPlace();
+                }
             });
             
             subGrid.appendChild(card);

@@ -10,11 +10,16 @@ function pollScanStatus() {
                 
                 // Update progress box in Settings
                 elements.scanProgressBox.classList.remove('hidden');
-                elements.progressFile.innerText = (data.phase ? `${data.phase}: ` : "") + data.current_file;
+                const rawCurFile = data.current_file || '';
+                const truncFile = window.middleTruncate ? window.middleTruncate(rawCurFile, 20, 18) : rawCurFile;
+                elements.progressFile.innerText = (data.phase ? `${data.phase}: ` : "") + truncFile;
+                elements.progressFile.title = rawCurFile;
                 
                 const pct = data.total > 0 ? Math.round((data.processed / data.total) * 100) : 0;
+                const isNearComplete = pct >= 80 && pct < 100;
                 elements.progressPercent.innerText = `${data.processed}/${data.total} (${pct}%)`;
                 elements.progressBarFill.style.width = `${pct}%`;
+                elements.progressBarFill.classList.toggle('is-near-complete', isNearComplete);
                 
                 // Update circular progress squircle
                 const ringEl = document.getElementById('scan-ring-progress');
@@ -40,11 +45,17 @@ function pollScanStatus() {
                         toggleScanSlideout(true);
                     }
                     
-                    document.getElementById('slideout-title-text').childNodes[0].nodeValue = (data.phase ? data.phase + ":" : "Scanning:");
-                    document.getElementById('slideout-file-name').innerText = data.current_file;
+                    const basePhase = data.phase ? data.phase + ":" : "Scanning:";
+                    document.getElementById('slideout-title-text').childNodes[0].nodeValue = isNearComplete ? `Finishing (${100 - pct}% left):` : basePhase;
+                    const slideFileEl = document.getElementById('slideout-file-name');
+                    const rawSlideFile = data.current_file || '';
+                    slideFileEl.innerText = window.middleTruncate ? window.middleTruncate(rawSlideFile, 16, 16) : rawSlideFile;
+                    slideFileEl.title = rawSlideFile;
                     document.getElementById('slideout-count').innerText = `${data.processed}/${data.total}`;
                     document.getElementById('slideout-pct').innerText = `(${pct}%)`;
-                    document.getElementById('slideout-bar-fill').style.width = `${pct}%`;
+                    const barFill = document.getElementById('slideout-bar-fill');
+                    barFill.style.width = `${pct}%`;
+                    barFill.classList.toggle('is-near-complete', isNearComplete);
                     
                     const qIndicator = document.getElementById('slideout-queue-indicator');
                     if (qIndicator) {
@@ -68,8 +79,26 @@ function pollScanStatus() {
                     if (btn) btn.disabled = true;
                 });
             } else {
-                elements.scanPill.className = 'scan-pill idle';
-                elements.scanText.innerText = 'Gallery Idle';
+                // Peak-end feedback: reward user briefly when a scan completes before returning to idle
+                if (wasScanning) {
+                    elements.scanPill.className = 'scan-pill scan-complete';
+                    elements.scanText.innerText = 'Scan complete';
+                    setTimeout(() => {
+                        if (state.scanStatus !== 'scanning') {
+                            elements.scanPill.className = 'scan-pill idle';
+                            elements.scanText.innerText = 'Gallery idle';
+                        }
+                    }, 2200);
+                    if (window.showCompletionToast) {
+                        window.showCompletionToast('Library scan finished', 'New photos, faces, and locations are ready to explore.');
+                    }
+                    loadStaticData();
+                    refreshCurrentView();
+                    lucide.createIcons();
+                } else {
+                    elements.scanPill.className = 'scan-pill idle';
+                    elements.scanText.innerText = 'Gallery idle';
+                }
                 
                 // Reset progress squircle
                 const ringEl = document.getElementById('scan-ring-progress');
@@ -80,6 +109,7 @@ function pollScanStatus() {
                 if (pctEl) pctEl.style.opacity = '0';
                 
                 elements.scanProgressBox.classList.add('hidden');
+                if (elements.progressBarFill) elements.progressBarFill.classList.remove('is-near-complete');
                 
                 // Hide Slideout
                 const wrapper = document.getElementById('scan-slideout-wrapper');
@@ -87,6 +117,8 @@ function pollScanStatus() {
                     wrapper.classList.add('hidden');
                     wrapper.dataset.userToggled = '';
                 }
+                const slideBarFill = document.getElementById('slideout-bar-fill');
+                if (slideBarFill) slideBarFill.classList.remove('is-near-complete');
                 
                 if (elements.cancelScanBtn) {
                     elements.cancelScanBtn.disabled = false;
@@ -103,13 +135,6 @@ function pollScanStatus() {
                     const btn = document.getElementById(id);
                     if (btn) btn.disabled = false;
                 });
-                
-                // If scanning just finished, trigger a reload of the current view and references
-                if (wasScanning) {
-                    loadStaticData();
-                    refreshCurrentView();
-                    lucide.createIcons();
-                }
             }
             // Queue next poll ONLY if scanning or queued
             if (data.status === 'scanning' || data.queue_count > 0) {

@@ -7,22 +7,22 @@
             <nav class="nav-links">
                 <a href="#" class="nav-item active" data-view="memories" id="nav-memories">
                     <i data-lucide="home"></i>
-                    <span>Home</span>
+                    <span data-text="Home">Home</span>
                 </a>
                 <a href="#" class="nav-item" data-view="photos">
                     <i data-lucide="image"></i>
-                    <span>Photos</span>
+                    <span data-text="Photos">Photos</span>
                 </a>
                 <a href="#" class="nav-item" data-view="favorites" id="nav-favorites">
                     <i data-lucide="heart"></i>
-                    <span>Favorites</span>
+                    <span data-text="Favorites">Favorites</span>
                 </a>
                 
                 <!-- Albums nav row with dynamic layout -->
                 <div class="nav-item" data-view="albums" style="display: flex; align-items: stretch; justify-content: space-between; padding: 0;">
                     <a href="#" class="sidebar-albums-inner">
                         <i data-lucide="images" style="width: 20px; height: 20px;"></i>
-                        <span>Albums</span>
+                        <span data-text="Albums">Albums</span>
                     </a>
                     <div id="sidebar-albums-toggle" onclick="event.preventDefault(); event.stopPropagation(); const list = document.getElementById('sidebar-albums-list'); const chevron = document.getElementById('sidebar-albums-chevron'); if(list.classList.contains('hidden')){ list.classList.remove('hidden'); if(chevron) chevron.style.transform='rotate(-180deg)'; } else { list.classList.add('hidden'); if(chevron) chevron.style.transform='rotate(0deg)'; }" style="display:flex; align-items:center; justify-content:center; padding: 4px; cursor:pointer; border-radius: 12px;" onmouseover="this.style.background='rgba(255,255,255,0.1)';" onmouseout="this.style.background='transparent';">
                         <i data-lucide="chevron-down" style="width:16px !important; height:16px !important; transition:transform 0.2s;" id="sidebar-albums-chevron"></i>
@@ -34,34 +34,34 @@
                 
                 <a href="#" class="nav-item" data-view="people">
                     <i data-lucide="users"></i>
-                    <span>People</span>
+                    <span data-text="People">People</span>
                 </a>
                 <a href="#" class="nav-item" data-view="places">
                     <i data-lucide="compass"></i>
-                    <span>Places</span>
+                    <span data-text="Places">Places</span>
                 </a>
                 
                 <hr class="nav-divider">
                 
                 <a href="#" class="nav-item" data-view="stats" id="nav-stats">
                     <i data-lucide="chart-no-axes-column"></i>
-                    <span>Statistics</span>
+                    <span data-text="Statistics">Statistics</span>
                 </a>
                 <a href="#" class="nav-item" data-view="duplicates">
                     <i data-lucide="copy"></i>
-                    <span>Duplicates</span>
+                    <span data-text="Duplicates">Duplicates</span>
                 </a>
                 <a href="#" class="nav-item" data-view="archive">
                     <i data-lucide="archive"></i>
-                    <span>Archive</span>
+                    <span data-text="Archive">Archive</span>
                 </a>
                 <a href="#" class="nav-item" data-view="trash">
                     <i data-lucide="trash-2"></i>
-                    <span>Trash</span>
+                    <span data-text="Trash">Trash</span>
                 </a>
                 <a href="#" class="nav-item" data-view="settings">
                     <i data-lucide="settings"></i>
-                    <span>Settings</span>
+                    <span data-text="Settings">Settings</span>
                 </a>
             </nav>
             

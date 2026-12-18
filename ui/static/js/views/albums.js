@@ -22,20 +22,25 @@ function loadAlbums() {
 
 function renderAlbums(albums) {
     if (!albums || albums.length === 0) {
-        elements.albumsGrid.innerHTML = `
-            <div class="empty-state">
-                <i data-lucide="folder-open"></i>
-                <p>No albums created yet. Click "New Album" to get started.</p>
-            </div>
-        `;
+        elements.albumsGrid.innerHTML = window.renderEmptyStateHTML({
+            icon: 'folder-open',
+            title: 'No albums yet',
+            description: 'Create your first virtual album to group trips, events, and favorite collections without duplicating files on disk.',
+            ctaLabel: 'Create first album',
+            ctaOnclick: "document.getElementById('new-album-btn')?.click()"
+        });
         lucide.createIcons();
         return;
     }
     
     elements.albumsGrid.innerHTML = '';
-    albums.forEach(album => {
+    albums.forEach((album, idx) => {
         const card = document.createElement('div');
-        card.className = 'album-card';
+        card.className = 'album-card stagger-enter';
+        card.style.setProperty('--stagger-idx', idx);
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('role', 'button');
+        card.setAttribute('aria-label', `Open album ${album.name}`);
         
         let coverImgHTML = `<div class="album-cover-placeholder"><i data-lucide="image"></i></div>`;
         if (album.cover_photo_path) {
@@ -122,9 +127,22 @@ function renderAlbums(albums) {
             }
         });
         
+        const triggerAlbumOpen = () => {
+            const coverSource = card.querySelector('.album-cover img, .album-cover') || card;
+            if (window.openAlbumDetail) window.openAlbumDetail(album, coverSource);
+        };
+
         card.addEventListener('click', (e) => {
             if (e.target.closest('.album-menu-container')) return;
-            if (window.openAlbumDetail) window.openAlbumDetail(album);
+            triggerAlbumOpen();
+        });
+
+        card.addEventListener('keydown', (e) => {
+            if (e.target !== card) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                triggerAlbumOpen();
+            }
         });
         
         elements.albumsGrid.appendChild(card);
@@ -134,8 +152,9 @@ function renderAlbums(albums) {
 }
 
 // Extracted openAlbumDetail function
-window.openAlbumDetail = function(album) {
+window.openAlbumDetail = function(album, sourceEl = null) {
     if (typeof switchView === 'function') switchView('albums');
+    const sourceRect = sourceEl ? sourceEl.getBoundingClientRect() : null;
     
     // Animate transition
     elements.albumsListContainer.classList.add('hidden');
@@ -161,10 +180,17 @@ window.openAlbumDetail = function(album) {
         heroTitle.style.fontFamily = `"${font}", sans-serif`;
         heroTitle.innerText = album.name;
         
-        // Re-trigger title animation
-        heroTitle.classList.remove('hero-title-enter');
-        void heroTitle.offsetWidth; // Reflow
-        heroTitle.classList.add('hero-title-enter');
+        if (sourceRect && window.runSharedElementTransition) {
+            window.runSharedElementTransition(null, heroTitle, {
+                fromRect: sourceRect,
+                duration: 240
+            });
+        } else {
+            // Re-trigger title animation
+            heroTitle.classList.remove('hero-title-enter');
+            void heroTitle.offsetWidth; // Reflow
+            heroTitle.classList.add('hero-title-enter');
+        }
     }
     
     const dateRangeEl = document.getElementById('album-detail-date-range');
@@ -180,12 +206,14 @@ window.openAlbumDetail = function(album) {
     if (sortingContainer) sortingContainer.classList.remove('hidden');
     if (filterContainer) filterContainer.classList.remove('hidden');
     
-    // Show loading state
-    elements.albumDetailGrid.innerHTML = `
-        <div class="skeleton-grid">
-            ${Array(15).fill('<div class="skeleton-card" style="aspect-ratio: 1;"></div>').join('')}
-        </div>
-    `;
+    // Show predictive skeleton matching album layout
+    elements.albumDetailGrid.innerHTML = window.PredictiveSkeleton
+        ? window.PredictiveSkeleton.buildHTML(`album:${album.id}`, [15], true)
+        : `
+            <div class="skeleton-grid">
+                ${Array(15).fill('<div class="skeleton-card" style="aspect-ratio: 1;"></div>').join('')}
+            </div>
+        `;
     
     // We define a global function to allow sort re-fetching
     window.loadCurrentAlbumPhotos = function() {
@@ -216,12 +244,13 @@ window.openAlbumDetail = function(album) {
                 }
             })
             .catch(err => {
-                elements.albumDetailGrid.innerHTML = `
-                    <div class="empty-state">
-                        <i data-lucide="alert-triangle"></i>
-                        <p>Failed to load album photos.</p>
-                    </div>
-                `;
+                elements.albumDetailGrid.innerHTML = window.renderEmptyStateHTML({
+                    icon: 'alert-triangle',
+                    title: 'Could not load album photos',
+                    description: 'There was a problem loading the photos inside this album.',
+                    ctaLabel: 'Retry loading album',
+                    ctaOnclick: 'window.loadCurrentAlbumPhotos?.()'
+                });
                 if (window.lucide) window.lucide.createIcons();
             });
     };

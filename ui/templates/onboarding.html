@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="/static/css/onboarding.css?v=1">
+<link rel="stylesheet" href="/static/css/onboarding.css?v=2">
 
 <div id="onboarding-overlay" class="onboarding-overlay">
     <!-- Blurs the main app behind this -->
@@ -24,26 +24,26 @@
             </div>
             
             <div class="onboarding-actions splash-actions hidden" id="splash-actions">
-                <button class="ob-btn-primary" onclick="obGoToPage(2)">Begin Setup</button>
+                <button class="ob-btn-primary" onclick="obGoToPage(2)">Begin setup</button>
             </div>
         </div>
         
         <!-- PAGE 2: FOLDER SETUP -->
         <div class="onboarding-page" id="ob-page-2">
             <div class="page-header">
-                <h2>Import Media</h2>
+                <h2>Import media</h2>
                 <p>Select the main folder containing your photos and videos.</p>
             </div>
             
             <div class="page-body">
                 <div class="settings-item" style="background: rgba(0,0,0,0.2); border-radius: 8px; padding: 16px; border: 1px solid rgba(255,255,255,0.05); flex-direction: column; align-items: flex-start;">
                     <div class="settings-item-info">
-                        <span class="settings-item-header">Scanned Folder</span>
+                        <label for="ob-folder-input" class="settings-item-header">Scanned folder</label>
                         <span class="settings-item-desc">System directories and hidden folders are automatically skipped.</span>
                     </div>
                     <div class="settings-action" style="margin-top: 12px; width: 100%; display: flex; gap: 10px;">
                         <input type="text" id="ob-folder-input" placeholder="e.g. D:\Pictures" class="input-text" style="flex: 1; box-sizing: border-box;" oninput="obCheckFolderInput()">
-                        <button class="btn btn-secondary" onclick="obSelectFolder()">Browse</button>
+                        <button class="btn btn-secondary" onclick="obSelectFolder()">Choose folder</button>
                     </div>
                     <div id="ob-error-msg" style="color: #ff5757; font-size: 13px; margin-top: 8px; display: none;"></div>
                 </div>
@@ -53,7 +53,7 @@
             <div class="onboarding-actions">
                 <!-- Empty left side for spacing -->
                 <div></div>
-                <button class="ob-btn-primary hidden" id="ob-next-btn" onclick="obGoToPage(3)">Next <i data-lucide="arrow-right"></i></button>
+                <button class="ob-btn-primary hidden" id="ob-next-btn" onclick="obGoToPage(3)">Continue <i data-lucide="arrow-right"></i></button>
             </div>
         </div>
 
@@ -63,13 +63,13 @@
                 <div class="success-anim-container">
                     <i data-lucide="check-circle-2" class="success-icon"></i>
                 </div>
-                <h2>Setup Finished</h2>
+                <h2>Setup finished</h2>
                 <p>Your gallery is ready. Background scanning will begin shortly.</p>
             </div>
             
             <div class="onboarding-actions">
                 <div></div>
-                <button class="ob-btn-primary" onclick="obFinishSetup()">Finish</button>
+                <button class="ob-btn-primary" onclick="obFinishSetup()">Open gallery</button>
             </div>
         </div>
 

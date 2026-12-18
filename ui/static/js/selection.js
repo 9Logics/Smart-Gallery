@@ -497,15 +497,52 @@ function triggerFaceRescan() {
 
 
 
-// Archives or Unarchives the selected photos
+function markCardsOptimisticRemoval(pathsArray) {
+    const cards = [];
+    pathsArray.forEach(p => {
+        const card = document.querySelector(`.photo-card[data-path="${CSS.escape(p)}"]`);
+        if (card) {
+            card.classList.add('is-optimistic-removing');
+            cards.push(card);
+        }
+    });
+    return cards;
+}
+
+function rollbackCardsOptimisticRemoval(cards) {
+    cards.forEach(card => card.classList.remove('is-optimistic-removing'));
+}
+
+function isPhotoArchived(photoOrFlag) {
+    if (typeof photoOrFlag === 'boolean') return photoOrFlag;
+    const val = (photoOrFlag && typeof photoOrFlag === 'object') ? photoOrFlag.archived_at : photoOrFlag;
+    if (!val) return false;
+    const norm = String(val).trim().toLowerCase();
+    return norm !== '' && norm !== 'null' && norm !== 'none' && norm !== '0' && norm !== 'false';
+}
+
+function applyLightboxArchiveButtonUI(photoOrFlag) {
+    if (!elements.lightboxArchiveBtn) return;
+    if (isPhotoArchived(photoOrFlag)) {
+        elements.lightboxArchiveBtn.innerHTML = '<i data-lucide="archive-restore" style="width:16px; height:16px;"></i> Unarchive photo';
+        elements.lightboxArchiveBtn.title = "Restore from archive to main timeline";
+    } else {
+        elements.lightboxArchiveBtn.innerHTML = '<i data-lucide="archive" style="width:16px; height:16px;"></i> Archive photo';
+        elements.lightboxArchiveBtn.title = "Hide this photo from main timeline";
+    }
+    if (window.lucide) window.lucide.createIcons();
+}
+
+// Archives or Unarchives the selected photos (Optimistic Update + Rollback)
 async function archiveSelectedPhotos() {
     if (state.selectedPhotos.size === 0) return;
     const pathsArray = Array.from(state.selectedPhotos);
-    
     const isArchiveView = (state.currentView === 'archive');
     const endpoint = isArchiveView ? '/api/archive/restore' : '/api/archive/move';
-    const actionText = isArchiveView ? 'unarchive' : 'archive';
-    
+
+    const optimisticCards = markCardsOptimisticRemoval(pathsArray);
+    clearSelection();
+
     try {
         const response = await fetch(endpoint, {
             method: 'POST',
@@ -514,27 +551,32 @@ async function archiveSelectedPhotos() {
         });
         const data = await response.json();
         if (data.status === 'success') {
-            appAlert(`Successfully ${actionText}d ${pathsArray.length} photos.`);
-            clearSelection();
             loadPhotos(true);
         } else {
             throw new Error(data.message || 'Unknown error');
         }
     } catch (err) {
+        rollbackCardsOptimisticRemoval(optimisticCards);
+        pathsArray.forEach(p => state.selectedPhotos.add(p));
         console.error("Archive Error:", err);
         appAlert("Archive Error: " + err.message);
     }
 }
 
-// Toggles archive state for the currently previewed photo in Lightbox
+// Toggles archive state for the currently previewed photo in Lightbox (Optimistic Update + Rollback)
 async function toggleLightboxPhotoArchive() {
     const photo = state.lightboxPhotos[state.lightboxIndex];
     if (!photo) return;
-    
-    const isArchived = !!photo.archived_at;
+
+    const prevArchivedAt = photo.archived_at;
+    const isArchived = isPhotoArchived(photo);
     const endpoint = isArchived ? '/api/archive/restore' : '/api/archive/move';
-    const actionText = isArchived ? 'unarchive' : 'archive';
-    
+
+    // Optimistic UI update
+    photo.archived_at = isArchived ? null : new Date().toISOString();
+    applyLightboxArchiveButtonUI(photo);
+    if (elements.lightboxArchiveBtn) elements.lightboxArchiveBtn.setAttribute('data-optimistic', 'pending');
+
     try {
         const response = await fetch(endpoint, {
             method: 'POST',
@@ -542,28 +584,10 @@ async function toggleLightboxPhotoArchive() {
             body: JSON.stringify({ paths: [photo.path] })
         });
         const data = await response.json();
+        if (elements.lightboxArchiveBtn) elements.lightboxArchiveBtn.removeAttribute('data-optimistic');
         if (data.status === 'success') {
-            appAlert(`Successfully ${actionText}d photo.`);
-            
-            // Toggle local state
-            photo.archived_at = isArchived ? null : new Date().toISOString();
-            
-            // Update button UI
-            if (elements.lightboxArchiveBtn) {
-                if (photo.archived_at) {
-                    elements.lightboxArchiveBtn.innerHTML = '<i data-lucide="archive-restore" style="width:16px; height:16px;"></i> Unarchive Photo';
-                    elements.lightboxArchiveBtn.title = "Restore from archive to main timeline";
-                } else {
-                    elements.lightboxArchiveBtn.innerHTML = '<i data-lucide="archive" style="width:16px; height:16px;"></i> Archive Photo';
-                    elements.lightboxArchiveBtn.title = "Hide this photo from main timeline";
-                }
-            }
-            lucide.createIcons();
-            
-            if (state.currentView === 'archive' && !photo.archived_at) {
-                closeLightbox();
-                loadPhotos(true);
-            } else if (state.currentView === 'photos' && photo.archived_at) {
+            if ((state.currentView === 'archive' && !photo.archived_at) ||
+                (state.currentView === 'photos' && photo.archived_at)) {
                 closeLightbox();
                 loadPhotos(true);
             }
@@ -571,6 +595,9 @@ async function toggleLightboxPhotoArchive() {
             throw new Error(data.message || 'Unknown error');
         }
     } catch (err) {
+        if (elements.lightboxArchiveBtn) elements.lightboxArchiveBtn.removeAttribute('data-optimistic');
+        photo.archived_at = prevArchivedAt;
+        applyLightboxArchiveButtonUI(prevArchivedAt);
         console.error("Archive Error:", err);
         appAlert("Archive Error: " + err.message);
     }
@@ -579,6 +606,9 @@ async function toggleLightboxPhotoArchive() {
 async function trashSelectedPhotos() {
     if (state.selectedPhotos.size === 0) return;
     const pathsArray = Array.from(state.selectedPhotos);
+    const optimisticCards = markCardsOptimisticRemoval(pathsArray);
+    clearSelection();
+
     try {
         const response = await fetch('/api/trash/move', {
             method: 'POST',
@@ -587,14 +617,15 @@ async function trashSelectedPhotos() {
         });
         const data = await response.json();
         if (data.status === 'success') {
-            clearSelection();
             if (state.currentView === 'photos' || state.currentView === 'archive') {
                 loadPhotos(true);
             }
         } else {
-            appAlert("Failed to move to trash.");
+            throw new Error(data.message || 'Failed to move to trash.');
         }
     } catch (err) {
+        rollbackCardsOptimisticRemoval(optimisticCards);
+        pathsArray.forEach(p => state.selectedPhotos.add(p));
         appAlert("Failed to move to trash.");
     }
 }
@@ -602,6 +633,9 @@ async function trashSelectedPhotos() {
 async function trashCurrentLightboxPhoto() {
     const photo = state.lightboxPhotos[state.lightboxIndex];
     if (!photo) return;
+    const optimisticCards = markCardsOptimisticRemoval([photo.path]);
+    closeLightbox();
+
     try {
         const response = await fetch('/api/trash/move', {
             method: 'POST',
@@ -610,14 +644,14 @@ async function trashCurrentLightboxPhoto() {
         });
         const data = await response.json();
         if (data.status === 'success') {
-            closeLightbox();
             if (state.currentView === 'photos' || state.currentView === 'archive') {
                 loadPhotos(true);
             }
         } else {
-            appAlert("Failed to move to trash.");
+            throw new Error('Failed');
         }
     } catch (err) {
+        rollbackCardsOptimisticRemoval(optimisticCards);
         appAlert("Failed to move to trash.");
     }
 }

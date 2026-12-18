@@ -1,32 +1,112 @@
-// Extracted Lightbox Logic
+// Extracted Lightbox Logic & Shared Element Motion Engine
+let lightboxMorphGen = 0;
+let activeLightboxMorphAnim = null;
+let activeLightboxBackdropAnim = null;
+let lightboxCleanupTimer = null;
+
+/**
+ * Reusable GPU-composited FLIP Shared Element Transition (Rules 1, 7, 15, 17).
+ * Uses translate3d + scale around center center so layout never thrashes and
+ * mid-flight calls cancel cleanly before starting the next trajectory.
+ */
+window.runSharedElementTransition = function runSharedElementTransition(sourceEl, targetEl, options = {}) {
+    if (!targetEl) return null;
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || localStorage.getItem('disableLightboxAnim') === 'true') return null;
+
+    const fromRect = options.fromRect || (sourceEl ? sourceEl.getBoundingClientRect() : null);
+    const toRect = options.toRect || targetEl.getBoundingClientRect();
+    if (!fromRect || !fromRect.width || !fromRect.height || !toRect.width || !toRect.height) return null;
+
+    if (targetEl.__sharedAnim) {
+        try { targetEl.__sharedAnim.cancel(); } catch (_) {}
+        targetEl.__sharedAnim = null;
+    }
+
+    const prevOrigin = targetEl.style.transformOrigin;
+    targetEl.style.transformOrigin = 'center center';
+
+    const dx = (fromRect.left + fromRect.width / 2) - (toRect.left + toRect.width / 2);
+    const dy = (fromRect.top + fromRect.height / 2) - (toRect.top + toRect.height / 2);
+    const sx = Math.max(0.05, fromRect.width / toRect.width);
+    const sy = Math.max(0.05, fromRect.height / toRect.height);
+
+    const anim = targetEl.animate(
+        [
+            { transform: `translate3d(${dx}px, ${dy}px, 0px) scale(${sx}, ${sy})`, opacity: options.fromOpacity ?? 0.92 },
+            { transform: 'translate3d(0px, 0px, 0px) scale(1, 1)', opacity: options.toOpacity ?? 1 }
+        ],
+        {
+            duration: options.duration || 240,
+            easing: options.easing || 'cubic-bezier(0.23, 1, 0.32, 1)',
+            fill: options.fill || 'none'
+        }
+    );
+
+    targetEl.__sharedAnim = anim;
+    anim.onfinish = () => {
+        if (targetEl.__sharedAnim === anim) targetEl.__sharedAnim = null;
+        targetEl.style.transformOrigin = prevOrigin;
+        if (typeof options.onfinish === 'function') options.onfinish();
+    };
+    anim.oncancel = () => {
+        if (targetEl.__sharedAnim === anim) targetEl.__sharedAnim = null;
+        targetEl.style.transformOrigin = prevOrigin;
+    };
+    return anim;
+};
+
+function cancelInFlightLightboxAnimations() {
+    if (lightboxCleanupTimer) {
+        clearTimeout(lightboxCleanupTimer);
+        lightboxCleanupTimer = null;
+    }
+    if (activeLightboxMorphAnim) {
+        try { activeLightboxMorphAnim.cancel(); } catch (_) {}
+        activeLightboxMorphAnim = null;
+    }
+    if (activeLightboxBackdropAnim) {
+        try { activeLightboxBackdropAnim.cancel(); } catch (_) {}
+        activeLightboxBackdropAnim = null;
+    }
+}
 
 function openLightbox(path) {
     const index = state.lightboxPhotos.findIndex(p => p.path === path || p.file_path === path);
     if (index === -1) return;
-    
+
+    const myGen = ++lightboxMorphGen;
+    const frame = document.getElementById('lightbox-morph-frame');
+    const container = document.getElementById('lightbox-media-container');
+    const main = document.querySelector('.lightbox-main');
+    const sidebar = document.querySelector('.lightbox-sidebar');
+
+    // If closing was mid-flight, capture current on-screen frame before interrupting cleanly
+    let liveMidFlightRect = null;
+    if (!elements.lightbox.classList.contains('hidden') && frame && activeLightboxMorphAnim) {
+        liveMidFlightRect = frame.getBoundingClientRect();
+    }
+    cancelInFlightLightboxAnimations();
+
     state.lightboxIndex = index;
-    
-    // Attempt to find the thumbnail in the grid for FLIP animation
-    let startRect = null;
+
+    let startRect = liveMidFlightRect;
     const thumbImg = document.querySelector(`.photo-card[data-path="${CSS.escape(path)}"] img, .story-grid-item[data-path="${CSS.escape(path)}"]`);
     if (thumbImg) {
-        startRect = thumbImg.getBoundingClientRect();
-        // Instantly display the thumbnail in the lightbox to prevent popping/flashing during flight
+        if (!startRect) startRect = thumbImg.getBoundingClientRect();
         elements.lightboxImg.src = thumbImg.src;
         elements.lightboxImg.style.opacity = '1';
         elements.lightboxImg.style.objectFit = 'cover';
         elements.lightboxImgBuffer.style.objectFit = 'cover';
     }
-    
+
     elements.lightbox.classList.remove('hidden');
-    
+    elements.lightbox.style.animation = 'none';
+    elements.lightbox.style.opacity = '1';
     initFilmstrip();
 
-    
-// Disable transition temporarily to prevent animate-on-mount bugs
+    // Sync info panel state synchronously before measuring target bounds
     elements.lightboxSidebar.style.transition = 'none';
-
-    // Sync the info panel class state before any layout bounds are calculated
     if (state.isLightboxInfoOpen) {
         elements.lightbox.classList.add('info-open');
         elements.lightboxSidebar.classList.remove('hidden');
@@ -38,88 +118,67 @@ function openLightbox(path) {
         elements.lightboxSidebar.classList.remove('open');
         elements.lightboxInfoToggle.style.backgroundColor = 'rgba(15, 22, 38, 0.6)';
     }
+    void elements.lightboxSidebar.offsetWidth;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (elements.lightboxSidebar) elements.lightboxSidebar.style.transition = '';
+    }));
 
-    void elements.lightboxSidebar.offsetWidth; // Force layout
-    requestAnimationFrame(() => requestAnimationFrame(() => elements.lightboxSidebar.style.transition = ''));
-    
-    // Animate background overlay fade in
-    elements.lightbox.style.animation = 'none';
-    void elements.lightbox.offsetWidth;
-    elements.lightbox.style.animation = 'modalFadeIn 0.25s ease forwards';
-    
-    const main = document.querySelector('.lightbox-main');
-    const frame = document.getElementById('lightbox-morph-frame');
-    const container = document.getElementById('lightbox-media-container');
-    const sidebar = document.querySelector('.lightbox-sidebar');
-    
-    const disableAnim = localStorage.getItem('disableLightboxAnim') === 'true';
-    
-    if (startRect && frame && container && !disableAnim) {
-        // --- FLIP Animation Engine ---
-        
-        // 1. Temporarily disable CSS transitions
-        frame.style.transition = 'none';
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const disableAnim = prefersReduced || localStorage.getItem('disableLightboxAnim') === 'true';
+
+    // Render target bounds immediately (pure final geometry on frame) before computing inverse scale
+    renderLightboxPhoto();
+
+    if (!disableAnim && elements.lightbox) {
+        activeLightboxBackdropAnim = elements.lightbox.animate(
+            [{ opacity: liveMidFlightRect ? 0.8 : 0 }, { opacity: 1 }],
+            { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'none' }
+        );
+    }
+
+    if (startRect && frame && container && !disableAnim && startRect.width > 0 && startRect.height > 0) {
         if (main) main.style.animation = 'none';
-        
-        // Ensure we don't start from 0x0
-        frame.style.width = Math.max(10, startRect.width) + 'px';
-        frame.style.height = Math.max(10, startRect.height) + 'px';
-        
-        // 3. Calculate translation vector from target center to thumbnail center
-        const containerRect = container.getBoundingClientRect();
-        const targetX = containerRect.left + containerRect.width / 2;
-        const targetY = containerRect.top + containerRect.height / 2;
-        
-        const startX = startRect.left + startRect.width / 2;
-        const startY = startRect.top + startRect.height / 2;
-        
-        const deltaX = startX - targetX;
-        const deltaY = startY - targetY;
-        
-        // 4. Translate frame to perfectly overlay the thumbnail
-        frame.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
-        
-        // Optional: Animate sidebar separately since main animation is disabled
+        frame.style.transition = 'none';
+        frame.style.transform = '';
+        frame.style.opacity = '1';
+
         if (sidebar && state.isLightboxInfoOpen) {
             sidebar.style.animation = 'none';
             void sidebar.offsetWidth;
-            sidebar.style.animation = 'lightboxSlideInRight 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards';
+            sidebar.style.animation = 'lightboxSlideInRight 0.26s cubic-bezier(0.23, 1, 0.32, 1) forwards';
         }
-        
-        // 5. Force DOM reflow to lock in start state
-        void frame.offsetWidth;
-        
-        // 6. Enable smooth transition for FLIP trajectory
-        frame.style.transition = 'width 0.35s cubic-bezier(0.16, 1, 0.3, 1), height 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1)';
-        
-        // 7. Fire target state in next animation frame to guarantee CSS engine picks up the transition
-        requestAnimationFrame(() => {
-            frame.style.transform = 'translate(0px, 0px)';
-            renderLightboxPhoto();
-        });
-        
-        // 8. Cleanup transitions after animation completes
-        setTimeout(() => {
-            frame.style.transition = ''; // Restore CSS default
-            frame.style.transform = '';
-            elements.lightboxImg.style.objectFit = '';
-            elements.lightboxImgBuffer.style.objectFit = '';
-            if (sidebar && state.isLightboxInfoOpen) sidebar.style.animation = '';
-        }, 350);
-        
-    } else {
-        // Fallback to basic spring animation if no thumbnail found (e.g. search result without grid)
-        if (main && !disableAnim) {
-            main.style.animation = 'none';
-            void main.offsetWidth; 
-            main.classList.add('lightbox-opening');
-            setTimeout(() => main.classList.remove('lightbox-opening'), 350);
+
+        const restRect = frame.getBoundingClientRect();
+        if (restRect.width > 0 && restRect.height > 0) {
+            activeLightboxMorphAnim = window.runSharedElementTransition(null, frame, {
+                fromRect: startRect,
+                toRect: restRect,
+                fromOpacity: 0.94,
+                toOpacity: 1,
+                duration: 240,
+                easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+                onfinish: () => {
+                    if (myGen !== lightboxMorphGen) return;
+                    activeLightboxMorphAnim = null;
+                    elements.lightboxImg.style.objectFit = '';
+                    elements.lightboxImgBuffer.style.objectFit = '';
+                    if (sidebar && state.isLightboxInfoOpen) sidebar.style.animation = '';
+                }
+            });
         }
-        renderLightboxPhoto();
+    } else if (main && !disableAnim) {
+        main.animate(
+            [{ transform: 'scale(0.96)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
+            { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'none' }
+        );
     }
 }
 
 function closeLightbox() {
+    if (elements.lightbox.classList.contains('hidden')) return;
+
+    const myGen = ++lightboxMorphGen;
+
     // Clear video states immediately
     if (state.videoLoadTimeout) clearTimeout(state.videoLoadTimeout);
     const spinner = document.getElementById('video-loading-spinner');
@@ -130,79 +189,104 @@ function closeLightbox() {
     const controlsContainer = document.getElementById('custom-video-controls-container');
     if (controlsContainer) controlsContainer.classList.add('hidden');
 
+    const frame = document.getElementById('lightbox-morph-frame');
+    const sidebar = document.querySelector('.lightbox-sidebar');
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const disableAnim = prefersReduced || localStorage.getItem('disableLightboxAnim') === 'true';
+
+    // Capture live on-screen bounds if opening animation was interrupted mid-flight!
+    const liveRect = frame ? frame.getBoundingClientRect() : null;
+    cancelInFlightLightboxAnimations();
+
+    if (disableAnim) {
+        completeClose(myGen);
+        return;
+    }
+
     const path = state.lightboxPhotos[state.lightboxIndex]?.path;
     const thumbImg = path ? document.querySelector(`.photo-card[data-path="${CSS.escape(path)}"] img, .story-grid-item[data-path="${CSS.escape(path)}"]`) : null;
-    
-    if (thumbImg && localStorage.getItem('disableLightboxAnim') !== 'true') {
-        const startRect = thumbImg.getBoundingClientRect();
-        const frame = document.getElementById('lightbox-morph-frame');
-        const container = document.getElementById('lightbox-media-container');
-        
-        // Ensure thumbnail is visible in viewport, if not, skip animation
-        const isVisible = (startRect.top >= 0 && startRect.left >= 0 && startRect.bottom <= (window.innerHeight || document.documentElement.clientHeight) && startRect.right <= (window.innerWidth || document.documentElement.clientWidth));
-        
-        if (frame && container && isVisible) {
-            elements.lightbox.style.animation = 'modalFadeOut 0.3s ease forwards';
-            
-            const sidebar = document.querySelector('.lightbox-sidebar');
-            if (sidebar && elements.lightbox.classList.contains('info-open')) {
-                sidebar.style.animation = 'none';
-                void sidebar.offsetWidth;
-                sidebar.style.animation = 'lightboxSlideOutRight 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards';
-            }
-            
-            const containerRect = container.getBoundingClientRect();
-            // Get current dimensions before mutating
-            const currentW = frame.clientWidth;
-            const currentH = frame.clientHeight;
-            
-            // Fix frame size explicitly so it can animate down
-            frame.style.width = currentW + 'px';
-            frame.style.height = currentH + 'px';
-            
-            const targetX = containerRect.left + containerRect.width / 2;
-            const targetY = containerRect.top + containerRect.height / 2;
-            
-            const thumbX = startRect.left + startRect.width / 2;
-            const thumbY = startRect.top + startRect.height / 2;
-            
-            const deltaX = thumbX - targetX;
-            const deltaY = thumbY - targetY;
-            
-            elements.lightboxImg.style.objectFit = 'cover';
-            elements.lightboxImgBuffer.style.objectFit = 'cover';
-            
-            // Force reflow
-            void frame.offsetWidth;
-            
-            frame.style.transition = 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1), height 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
-            frame.style.width = startRect.width + 'px';
-            frame.style.height = startRect.height + 'px';
-            frame.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
-            
-            setTimeout(completeClose, 300);
-            return;
-        }
+
+    let isVisible = false;
+    let thumbRect = null;
+    if (thumbImg) {
+        thumbRect = thumbImg.getBoundingClientRect();
+        isVisible = (
+            thumbRect.width > 0 &&
+            thumbRect.height > 0 &&
+            thumbRect.bottom >= 0 &&
+            thumbRect.right >= 0 &&
+            thumbRect.top <= (window.innerHeight || document.documentElement.clientHeight) &&
+            thumbRect.left <= (window.innerWidth || document.documentElement.clientWidth)
+        );
     }
-    
-    // Fallback: fade out
-    elements.lightbox.style.animation = 'modalFadeOut 0.2s ease forwards';
-    const sidebar = document.querySelector('.lightbox-sidebar');
+
     if (sidebar && elements.lightbox.classList.contains('info-open')) {
         sidebar.style.animation = 'none';
         void sidebar.offsetWidth;
-        sidebar.style.animation = 'lightboxSlideOutRight 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards';
+        sidebar.style.animation = 'lightboxSlideOutRight 0.2s cubic-bezier(0.23, 1, 0.32, 1) forwards';
     }
-    setTimeout(completeClose, 200);
+
+    activeLightboxBackdropAnim = elements.lightbox.animate(
+        [{ opacity: 1 }, { opacity: 0 }],
+        { duration: 210, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }
+    );
+
+    if (frame && isVisible && thumbRect && liveRect && liveRect.width > 0 && liveRect.height > 0) {
+        frame.style.transition = 'none';
+        frame.style.transform = '';
+        frame.style.transformOrigin = 'center center';
+        elements.lightboxImg.style.objectFit = 'cover';
+        elements.lightboxImgBuffer.style.objectFit = 'cover';
+
+        const restRect = frame.getBoundingClientRect();
+        if (restRect.width > 0 && restRect.height > 0) {
+            const startDx = (liveRect.left + liveRect.width / 2) - (restRect.left + restRect.width / 2);
+            const startDy = (liveRect.top + liveRect.height / 2) - (restRect.top + restRect.height / 2);
+            const startSx = Math.max(0.05, liveRect.width / restRect.width);
+            const startSy = Math.max(0.05, liveRect.height / restRect.height);
+
+            const endDx = (thumbRect.left + thumbRect.width / 2) - (restRect.left + restRect.width / 2);
+            const endDy = (thumbRect.top + thumbRect.height / 2) - (restRect.top + restRect.height / 2);
+            const endSx = Math.max(0.05, thumbRect.width / restRect.width);
+            const endSy = Math.max(0.05, thumbRect.height / restRect.height);
+
+            activeLightboxMorphAnim = frame.animate(
+                [
+                    { transform: `translate3d(${startDx}px, ${startDy}px, 0px) scale(${startSx}, ${startSy})`, opacity: 1 },
+                    { transform: `translate3d(${endDx}px, ${endDy}px, 0px) scale(${endSx}, ${endSy})`, opacity: 0.72 }
+                ],
+                { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }
+            );
+            activeLightboxMorphAnim.onfinish = () => {
+                if (myGen === lightboxMorphGen) completeClose(myGen);
+            };
+            return;
+        }
+    }
+
+    // Interruptible fallback exit without blocking re-open
+    if (frame) {
+        activeLightboxMorphAnim = frame.animate(
+            [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(0.95)', opacity: 0 }],
+            { duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }
+        );
+    }
+    lightboxCleanupTimer = setTimeout(() => {
+        if (myGen === lightboxMorphGen) completeClose(myGen);
+    }, 200);
 }
 
-function completeClose() {
+function completeClose(expectedGen) {
+    if (typeof expectedGen === 'number' && expectedGen !== lightboxMorphGen) return;
+    cancelInFlightLightboxAnimations();
+
     elements.lightbox.classList.add('hidden');
     elements.lightbox.classList.remove('info-open');
     elements.lightbox.style.animation = '';
+    elements.lightbox.style.opacity = '';
     state.lightboxIndex = -1;
     resetZoom();
-    
+
     elements.lightboxImg.src = '';
     elements.lightboxImgBuffer.src = '';
     elements.lightboxVideo.src = '';
@@ -210,11 +294,13 @@ function completeClose() {
     if (wrapper) wrapper.classList.add('hidden');
     const controlsContainer = document.getElementById('custom-video-controls-container');
     if (controlsContainer) controlsContainer.classList.add('hidden');
-    
+
     const frame = document.getElementById('lightbox-morph-frame');
     if (frame) {
         frame.style.transition = '';
         frame.style.transform = '';
+        frame.style.transformOrigin = '';
+        frame.style.opacity = '';
         frame.style.width = '';
         frame.style.height = '';
     }
@@ -226,7 +312,6 @@ function completeClose() {
         sidebar.style.animation = '';
         sidebar.style.transition = '';
     }
-
 }
 
 function showPrevPhoto() {
@@ -354,8 +439,9 @@ function renderLightboxMap(photo) {
     function renderPills() {
         const addressContainer = document.getElementById('photo-location-address');
         if (addressContainer) {
-            addressContainer.style.display = 'block';
+            addressContainer.style.display = '-webkit-box';
             addressContainer.innerText = topAddress;
+            addressContainer.title = topAddress;
         }
 
         if (!pillsContainer) return;
@@ -404,16 +490,29 @@ function renderLightboxMap(photo) {
         renderPills();
         return;
     }
-    
+
+    const photoMapEl = document.getElementById('photo-map');
+
     if (photo.latitude !== null && photo.longitude !== null && !isNaN(photo.latitude) && !isNaN(photo.longitude)) {
         if (photo.latitude === 0 && photo.longitude === 0) {
-            document.getElementById('photo-map').style.display = 'none';
+            window.MapDotMatrix?.getOrCreate(photoMapEl)?.finish();
+            photoMapEl.style.display = 'none';
             renderPills();
             return;
         }
 
-        document.getElementById('photo-map').style.display = 'block';
+        photoMapEl.style.display = 'block';
         renderPills();
+
+        const mapCtrl = window.MapDotMatrix
+            ? window.MapDotMatrix.getOrCreate(photoMapEl, {
+                spacing: 10,
+                dotRadius: 1.5,
+                showLabel: false,
+                revealDuration: 540
+            })
+            : null;
+        if (mapCtrl) mapCtrl.startLoading(1600);
         
         // Timeout prevents leaflet sizing issue inside flex panels
         setTimeout(() => {
@@ -423,7 +522,16 @@ function renderLightboxMap(photo) {
                         zoomControl: false,
                         attributionControl: false
                     });
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(state.map);
+                    state.lightboxTileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(state.map);
+                    if (window.MapDotMatrix) {
+                        window.MapDotMatrix.bindTileLayer(photoMapEl, state.lightboxTileLayer, {
+                            spacing: 10,
+                            dotRadius: 1.5,
+                            showLabel: false,
+                            revealDuration: 540,
+                            maxWaitMs: 1500
+                        });
+                    }
                 }
                 
                 const coords = [photo.latitude, photo.longitude];
@@ -437,12 +545,18 @@ function renderLightboxMap(photo) {
                 
                 // Force size recalculation to prevent gray tiles
                 state.map.invalidateSize(true);
+
+                if (state.lightboxTileLayer && !state.lightboxTileLayer.isLoading()) {
+                    setTimeout(() => mapCtrl?.triggerReveal(), 120);
+                }
             } catch (err) {
                 console.log("Failed to initialize Leaflet map:", err);
+                mapCtrl?.finish();
             }
-        }, 300);
+        }, 260);
     } else {
-        document.getElementById('photo-map').style.display = 'none';
+        window.MapDotMatrix?.getOrCreate(photoMapEl)?.finish();
+        photoMapEl.style.display = 'none';
         renderPills();
     }
 }
@@ -747,6 +861,7 @@ function initFilmstrip() {
         
         if (photo.type === 'video' || photo.path.match(/\.(mp4|mov|avi|mkv|webm)$/i)) {
             const playIcon = document.createElement('div');
+            playIcon.className = 'filmstrip-play-badge';
             playIcon.innerHTML = '<i data-lucide="play" style="fill: white; width: 14px; height: 14px; color: white;"></i>';
             playIcon.style.position = 'absolute';
             playIcon.style.top = '50%';

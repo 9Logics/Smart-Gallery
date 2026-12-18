@@ -1,10 +1,7 @@
 function loadTrashPhotos() {
-    elements.trashGridRoot.innerHTML = `
-        <div class="loading-state">
-            <div class="spinner"></div>
-            <p>Loading Recycle Bin...</p>
-        </div>
-    `;
+    elements.trashGridRoot.innerHTML = Array(10).fill(0).map((_, i) =>
+        `<div class="skeleton-card" style="--skel-idx:${i}; aspect-ratio: 1; border-radius: 8px;"></div>`
+    ).join('');
     elements.restoreAllTrashBtn.classList.add('hidden');
     
     const sortVal = state.trashSortBy || 'date_desc';
@@ -15,12 +12,13 @@ function loadTrashPhotos() {
             renderTrashGrid(data);
         })
         .catch(err => {
-            elements.trashGridRoot.innerHTML = `
-                <div class="empty-state">
-                    <i data-lucide="alert-triangle"></i>
-                    <p>Failed to load Recycle Bin.</p>
-                </div>
-            `;
+            elements.trashGridRoot.innerHTML = window.renderEmptyStateHTML({
+                icon: 'alert-triangle',
+                title: 'Could not load recycle bin',
+                description: 'Unable to fetch trashed items from the database right now.',
+                ctaLabel: 'Retry loading bin',
+                ctaOnclick: 'loadTrashPhotos()'
+            });
             lucide.createIcons();
         });
 }
@@ -43,12 +41,13 @@ function getDaysLeft(trashedAtStr) {
 
 function renderTrashGrid(photos) {
     if (!photos || photos.length === 0) {
-        elements.trashGridRoot.innerHTML = `
-            <div class="empty-state">
-                <i data-lucide="trash-2" style="width: 48px; height: 48px; stroke-width: 1.5; color: var(--text-muted);"></i>
-                <p>Your Recycle Bin is empty.</p>
-            </div>
-        `;
+        elements.trashGridRoot.innerHTML = window.renderEmptyStateHTML({
+            icon: 'trash-2',
+            title: 'Your recycle bin is empty',
+            description: 'Photos and videos moved to trash appear here for 30 days before permanent removal.',
+            ctaLabel: 'Browse photo library',
+            ctaOnclick: "if (typeof switchView === 'function') switchView('photos');"
+        });
         elements.restoreAllTrashBtn.classList.add('hidden');
         lucide.createIcons();
         return;
@@ -67,7 +66,7 @@ function renderTrashGrid(photos) {
         
         item.innerHTML = `
             <div class="photo-thumb-container" style="filter: grayscale(0.5) opacity(0.85); position: relative;">
-                <img class="photo-thumbnail" src="/api/photo/thumbnail/${encodeURIComponent(photo.path)}" alt="${photo.filename}">
+                <img class="photo-thumbnail" src="/api/photo/thumbnail/${encodeURIComponent(photo.path)}" alt="${photo.filename}" loading="lazy" decoding="async">
                 ${isVideo ? '<div class="video-badge"><i data-lucide="play"></i></div>' : ''}
                 
                 <!-- Overlay Badges -->
@@ -108,6 +107,9 @@ function renderTrashGrid(photos) {
             }
         });
         
+        if (window.PredictiveSkeleton) {
+            window.PredictiveSkeleton.attachImageReveal(item, item.querySelector('img'));
+        }
         elements.trashGridRoot.appendChild(item);
     });
     

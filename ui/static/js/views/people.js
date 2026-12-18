@@ -16,6 +16,10 @@ window.loadPeople = function() {
 }
 
 function getPersonDetailSkeletonHTML() {
+    if (window.PredictiveSkeleton) {
+        const heroName = document.getElementById('person-hero-name')?.innerText?.trim() || 'detail';
+        return window.PredictiveSkeleton.buildHTML(`person:${heroName}`, [8, 12], true);
+    }
     const isSquare = document.body.classList.contains('square-grid-mode');
     let skeletonHTML = '';
     const mockGroups = [8, 12];
@@ -43,10 +47,29 @@ function getPersonDetailSkeletonHTML() {
 function loadPeople() { window.loadPeople(); }
 
 
-function createNamedPersonCard(person) {
+function triggerPersonAvatarMorph(sourceRect) {
+    const targetAvatarContainer = document.getElementById('person-hero-avatar-container');
+    if (sourceRect && targetAvatarContainer && window.runSharedElementTransition) {
+        targetAvatarContainer.classList.remove('hero-title-enter');
+        window.runSharedElementTransition(null, targetAvatarContainer, {
+            fromRect: sourceRect,
+            duration: 240
+        });
+    } else if (targetAvatarContainer) {
+        targetAvatarContainer.classList.remove('hero-title-enter');
+        void targetAvatarContainer.offsetWidth;
+        targetAvatarContainer.classList.add('hero-title-enter');
+    }
+}
+
+function createNamedPersonCard(person, idx = 0) {
 const card = document.createElement('div');
-            card.className = 'person-card fade-in-card';
+            card.className = 'person-card fade-in-card stagger-enter';
+            card.style.setProperty('--stagger-idx', idx);
             card.style.position = 'relative';
+            card.setAttribute('tabindex', '0');
+            card.setAttribute('role', 'button');
+            card.setAttribute('aria-label', `Open person ${person.name}`);
             
             let avatarHTML = `<div class="avatar-placeholder"><i data-lucide="user"></i></div>`;
             if (person.cover_face_id) {
@@ -75,9 +98,8 @@ const card = document.createElement('div');
             avatar.addEventListener('mouseenter', () => overlay.style.opacity = '1');
             avatar.addEventListener('mouseleave', () => overlay.style.opacity = '0');
             
-            // Clicking card (except action overlay) filters by this person
-            card.addEventListener('click', (e) => {
-                if (e.target.closest('.person-actions-overlay')) return;
+            const openNamedPerson = () => {
+                const sourceAvatarRect = avatar ? avatar.getBoundingClientRect() : null;
                 
                 // Show detail view container
                 elements.peopleListContainer.classList.add('hidden');
@@ -101,12 +123,6 @@ const card = document.createElement('div');
                       heroName.classList.remove('hero-title-enter');
                       void heroName.offsetWidth;
                       heroName.classList.add('hero-title-enter');
-                      
-                      if (heroAvatarContainer) {
-                          heroAvatarContainer.classList.remove('hero-title-enter');
-                          void heroAvatarContainer.offsetWidth;
-                          heroAvatarContainer.classList.add('hero-title-enter');
-                      }
                   }
                   
                   // Setup Feature Photo Click
@@ -117,6 +133,7 @@ const card = document.createElement('div');
                           if (window.openPersonCoverModal) window.openPersonCoverModal(person.id);
                       });
                   }
+                  triggerPersonAvatarMorph(sourceAvatarRect);
                   
                   // Setup Rename Click
                   if (heroName) {
@@ -340,6 +357,18 @@ const card = document.createElement('div');
                         `;
                         lucide.createIcons();
                     });
+            };
+
+            card.addEventListener('click', (e) => {
+                if (e.target.closest('.person-actions-overlay')) return;
+                openNamedPerson();
+            });
+            card.addEventListener('keydown', (e) => {
+                if (e.target !== card) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openNamedPerson();
+                }
             });
             
             // Action button triggers
@@ -364,9 +393,10 @@ const card = document.createElement('div');
     return card;
 }
 
-function createUnnamedPersonCard(person) {
+function createUnnamedPersonCard(person, idx = 0) {
 const card = document.createElement('div');
-            card.className = 'person-card fade-in-card';
+            card.className = 'person-card fade-in-card stagger-enter';
+            card.style.setProperty('--stagger-idx', idx);
             card.style.position = 'relative';
             
             let avatarHTML = `<div class="avatar-placeholder"><i data-lucide="user"></i></div>`;
@@ -385,7 +415,12 @@ const card = document.createElement('div');
             `;
             
             // Clicking card avatar filters photos by this person
-            card.querySelector('.person-avatar').addEventListener('click', () => {
+            const unnamedAvatarEl = card.querySelector('.person-avatar');
+            unnamedAvatarEl.setAttribute('tabindex', '0');
+            unnamedAvatarEl.setAttribute('role', 'button');
+            unnamedAvatarEl.setAttribute('aria-label', 'Open unnamed person');
+            const openUnnamedPerson = () => {
+                const sourceAvatarRect = unnamedAvatarEl.getBoundingClientRect();
                 // Show detail view container
                 elements.peopleListContainer.classList.add('hidden');
                 elements.personDetailContainer.classList.remove('hidden');
@@ -408,12 +443,6 @@ const card = document.createElement('div');
                       heroName.classList.remove('hero-title-enter');
                       void heroName.offsetWidth;
                       heroName.classList.add('hero-title-enter');
-                      
-                      if (heroAvatarContainer) {
-                          heroAvatarContainer.classList.remove('hero-title-enter');
-                          void heroAvatarContainer.offsetWidth;
-                          heroAvatarContainer.classList.add('hero-title-enter');
-                      }
                   }
                   
                   // Setup Feature Photo Click
@@ -424,6 +453,7 @@ const card = document.createElement('div');
                           if (window.openPersonCoverModal) window.openPersonCoverModal(person.id);
                       });
                   }
+                  triggerPersonAvatarMorph(sourceAvatarRect);
                   
                   // Setup Rename Click
                   if (heroName) {
@@ -647,6 +677,14 @@ const card = document.createElement('div');
                         `;
                         lucide.createIcons();
                     });
+            };
+
+            unnamedAvatarEl.addEventListener('click', openUnnamedPerson);
+            unnamedAvatarEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openUnnamedPerson();
+                }
             });
             
             // Type name and hit Enter or lose focus to save
@@ -694,8 +732,8 @@ function renderGridChunked(items, container, createCardFn, chunkSize = 50) {
             
             sentinel.remove();
             
-            chunk.forEach(item => {
-                container.appendChild(createCardFn(item));
+            chunk.forEach((item, idx) => {
+                container.appendChild(createCardFn(item, idx));
             });
             
             currentIndex += chunkSize;
@@ -711,8 +749,8 @@ function renderGridChunked(items, container, createCardFn, chunkSize = 50) {
     }, { rootMargin: '600px' });
     
     const initialChunk = items.slice(0, chunkSize);
-    initialChunk.forEach(item => {
-        container.appendChild(createCardFn(item));
+    initialChunk.forEach((item, idx) => {
+        container.appendChild(createCardFn(item, idx));
     });
     currentIndex += chunkSize;
     
@@ -730,11 +768,20 @@ function renderPeople(people) {
     const namedPeople = people.filter(p => p.name && !/^Person \d+$/i.test(p.name));
     
     if (namedPeople.length === 0) {
-        elements.peopleGrid.innerHTML = `
-            <div class="empty-state" style="height: 120px; grid-column: 1/-1;">
-                <p style="font-size:13px; color: var(--text-muted);">No named people yet.</p>
-            </div>
-        `;
+        const hasUnnamed = unnamedPeople.length > 0;
+        elements.peopleGrid.innerHTML = window.renderEmptyStateHTML({
+            icon: 'users',
+            title: 'No named people yet',
+            description: hasUnnamed
+                ? 'Type a name under any detected cluster below, or jump down to start labeling.'
+                : 'Scan your library for faces in Settings so people clusters appear here.',
+            ctaLabel: hasUnnamed ? 'Label unnamed clusters below' : 'Open scan settings',
+            ctaOnclick: hasUnnamed
+                ? "document.getElementById('unnamed-people-section')?.scrollIntoView({ behavior: 'smooth' }); document.querySelector('#unnamed-people-grid-root .name-input-field')?.focus();"
+                : "if (typeof switchView === 'function') switchView('settings');"
+        });
+        const cardEl = elements.peopleGrid.querySelector('.empty-state');
+        if (cardEl) cardEl.style.gridColumn = '1 / -1';
     } else {
         renderGridChunked(namedPeople, elements.peopleGrid, createNamedPersonCard);
     }
@@ -754,8 +801,9 @@ function renderPeople(people) {
 // Load Places
 
 // --- Global Person Detail Opener ---
-window.openPersonDetail = function(person) {
+window.openPersonDetail = function(person, sourceEl = null) {
     if (typeof switchView === 'function') switchView('people');
+    const sourceAvatarRect = sourceEl ? sourceEl.getBoundingClientRect() : null;
     
     // Show detail view container
     elements.peopleListContainer.classList.add('hidden');
@@ -782,12 +830,6 @@ window.openPersonDetail = function(person) {
         heroName.classList.remove('hero-title-enter');
         void heroName.offsetWidth;
         heroName.classList.add('hero-title-enter');
-        
-        if (heroAvatarContainer) {
-            heroAvatarContainer.classList.remove('hero-title-enter');
-            void heroAvatarContainer.offsetWidth;
-            heroAvatarContainer.classList.add('hero-title-enter');
-        }
     }
     
     // Setup Feature Photo Click
@@ -798,6 +840,7 @@ window.openPersonDetail = function(person) {
             if (window.openPersonCoverModal) window.openPersonCoverModal(person.id);
         });
     }
+    triggerPersonAvatarMorph(sourceAvatarRect);
     
     // Setup Rename Click
     if (heroName) {
@@ -878,7 +921,13 @@ window.openPersonDetail = function(person) {
                                 renderPhotosGrid(photoData, elements.personDetailGrid);
                                 // (Omitting highlights regeneration here for brevity of renaming since it's already there)
                             }).catch(err => {
-                                elements.personDetailGrid.innerHTML = `<div class="empty-state"><i data-lucide="alert-triangle"></i><p>Failed to load photos.</p></div>`;
+                                elements.personDetailGrid.innerHTML = window.renderEmptyStateHTML({
+                                    icon: 'alert-triangle',
+                                    title: 'Could not load photos',
+                                    description: 'Unable to fetch tagged photos for this person right now.',
+                                    ctaLabel: 'Back to people list',
+                                    ctaOnclick: "document.getElementById('person-back-btn')?.click()"
+                                });
                                 if (window.lucide) window.lucide.createIcons();
                             });
                             
@@ -957,7 +1006,13 @@ window.openPersonDetail = function(person) {
                 });
             }
         }).catch(err => {
-            elements.personDetailGrid.innerHTML = `<div class="empty-state"><i data-lucide="alert-triangle"></i><p>Failed to load photos.</p></div>`;
+            elements.personDetailGrid.innerHTML = window.renderEmptyStateHTML({
+                icon: 'alert-triangle',
+                title: 'Could not load photos',
+                description: 'Unable to fetch tagged photos for this person right now.',
+                ctaLabel: 'Back to people list',
+                ctaOnclick: "document.getElementById('person-back-btn')?.click()"
+            });
             if (window.lucide) window.lucide.createIcons();
         });
 };

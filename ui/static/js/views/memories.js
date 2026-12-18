@@ -643,7 +643,14 @@ function loadMemories() {
         const totalPages = Math.ceil(collections.length / pageSize);
 
         if (collections.length === 0) {
-            container.innerHTML = `<div class="memory-empty">No memories found.</div>`;
+            container.innerHTML = window.renderEmptyStateHTML({
+                icon: 'sparkles',
+                title: 'No memories curated yet',
+                description: 'Once photos are scanned with dates and scenes, curated memories appear here automatically.',
+                ctaLabel: 'Open scan settings',
+                ctaOnclick: "if (typeof switchView === 'function') switchView('settings');"
+            });
+            if (window.lucide) lucide.createIcons();
         } else {
             const gridContainer = document.createElement('div');
             gridContainer.className = 'memories-3x2-grid-wrapper';
@@ -749,7 +756,14 @@ function loadMemories() {
 
     }).catch(e => {
         console.error(e);
-        container.innerHTML = `<div class="memory-empty">Error loading memories.</div>`;
+        container.innerHTML = window.renderEmptyStateHTML({
+            icon: 'alert-triangle',
+            title: 'Could not load memories',
+            description: 'Something went wrong while fetching your curated memory collections.',
+            ctaLabel: 'Browse photo library',
+            ctaOnclick: "if (typeof switchView === 'function') switchView('photos');"
+        });
+        if (window.lucide) lucide.createIcons();
     });
 }
 

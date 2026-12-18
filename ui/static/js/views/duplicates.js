@@ -17,12 +17,13 @@ function loadDuplicates() {
             renderDuplicates(state.duplicateGroups);
         })
         .catch(err => {
-            elements.duplicatesGrid.innerHTML = `
-                <div class="empty-state">
-                    <i data-lucide="alert-triangle"></i>
-                    <p>Failed to scan for duplicates. Check connection.</p>
-                </div>
-            `;
+            elements.duplicatesGrid.innerHTML = window.renderEmptyStateHTML({
+                icon: 'alert-triangle',
+                title: 'Could not scan for duplicates',
+                description: 'Make sure the background library service is responsive and try again.',
+                ctaLabel: 'Retry duplicate scan',
+                ctaOnclick: 'loadDuplicates()'
+            });
             lucide.createIcons();
         });
 }
@@ -30,12 +31,13 @@ function loadDuplicates() {
 // Render duplicate groups cards side-by-side comparison
 function renderDuplicates(groups) {
     if (!groups || groups.length === 0) {
-        elements.duplicatesGrid.innerHTML = `
-            <div class="empty-state">
-                <i data-lucide="smile"></i>
-                <p>No duplicates found! Your gallery is clean.</p>
-            </div>
-        `;
+        elements.duplicatesGrid.innerHTML = window.renderEmptyStateHTML({
+            icon: 'smile',
+            title: 'No duplicate photos found',
+            description: 'Perceptual hash analysis did not find any duplicate images or videos in your library.',
+            ctaLabel: 'Browse photo library',
+            ctaOnclick: "if (typeof switchView === 'function') switchView('photos');"
+        });
         elements.resolveDuplicatesBtn.classList.add('hidden');
         lucide.createIcons();
         return;
@@ -55,12 +57,13 @@ function renderDuplicates(groups) {
     });
     
     if (filteredGroups.length === 0) {
-        elements.duplicatesGrid.innerHTML = `
-            <div class="empty-state">
-                <i data-lucide="smile"></i>
-                <p>No duplicates found matching this media type filter!</p>
-            </div>
-        `;
+        elements.duplicatesGrid.innerHTML = window.renderEmptyStateHTML({
+            icon: 'smile',
+            title: 'No duplicates in this media filter',
+            description: 'No duplicate groups matched the selected media type filter.',
+            ctaLabel: 'Show all media',
+            ctaOnclick: "const sel=document.getElementById('duplicate-type-select'); if(sel){ sel.value='all'; sel.dispatchEvent(new Event('change')); }"
+        });
         elements.resolveDuplicatesBtn.classList.add('hidden');
         lucide.createIcons();
         return;
@@ -70,7 +73,7 @@ function renderDuplicates(groups) {
     elements.resolveDuplicatesBtn.classList.remove('hidden');
     
     const initialCheckedCount = filteredGroups.filter(g => g.checked !== false).length;
-    elements.resolveDuplicatesBtn.innerHTML = `<i data-lucide="trash-2"></i> Resolve ${initialCheckedCount} checked group(s)`;
+    elements.resolveDuplicatesBtn.innerHTML = `<i data-lucide="trash-2"></i> Remove ${initialCheckedCount} checked group(s)`;
     elements.resolveDuplicatesBtn.disabled = (initialCheckedCount === 0);
     
     // Store filtered groups reference
