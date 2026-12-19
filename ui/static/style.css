@@ -1635,24 +1635,26 @@ body {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 70%;
+    max-width: 100%;
 }
 
 #progress-percent {
     color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .progress-bar-container {
-    height: 8px;
-    background: rgba(var(--glass-rgb), 0.05);
-    border-radius: 4px;
+    height: 6px;
+    background: rgba(var(--glass-rgb), 0.08);
+    border-radius: 999px;
     overflow: hidden;
 }
 
 .progress-bar-fill {
     height: 100%;
     background: var(--accent-gradient);
-    border-radius: 4px;
+    border-radius: 999px;
     transition: width 0.3s ease-out;
 }
 
@@ -4734,7 +4736,7 @@ input:checked + .slider:before {
 }
 
 /* Fix for custom select dropdown overlapping */
-.add-to-album-selector {\n    position: relative;\n    z-index: 100;
+.add-to-album-selector {
     position: relative;
     z-index: 100;
 }
@@ -4745,12 +4747,12 @@ input:checked + .slider:before {
 /* Scan Slideout Panel */
 .scan-slideout-wrapper {
     position: absolute;
-    left: 0;
-    bottom: 86px;
-    transform: translateY(100%);
+    left: 16px;
+    bottom: max(16px, var(--safe-bottom));
+    transform: none;
     z-index: 50;
     display: flex;
-    align-items: stretch;
+    align-items: center;
 }
 
 .scan-slideout-wrapper.hidden {
@@ -4758,18 +4760,25 @@ input:checked + .slider:before {
 }
 
 .scan-slideout-toggle {
-    width: 32px;
+    width: 44px;
+    height: 46px;
     background-color: var(--sidebar-bg);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
     border: 1px solid var(--border-color);
-    border-left: none;
-    border-radius: 0 16px 16px 0;
+    border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     color: var(--text-main);
-    transition: background-color 0.2s;
-    box-shadow: 4px 4px 10px rgba(0,0,0,0.3);
+    transition: background-color 0.2s, border-color 0.2s;
+    box-shadow: 0 8px 24px rgba(4, 8, 18, 0.38);
+}
+
+.scan-slideout-toggle svg {
+    width: 16px;
+    height: 16px;
 }
 
 .scan-slideout-toggle.hidden {
@@ -4787,14 +4796,13 @@ input:checked + .slider:before {
     backdrop-filter: blur(24px) saturate(200%);
     -webkit-backdrop-filter: blur(24px) saturate(200%);
     border: 1px solid var(--border-color);
-    border-left: none;
-    border-radius: 0 16px 16px 0;
-    padding: 16px 20px;
+    border-radius: 14px;
+    padding: 12px 16px;
     gap: 12px;
-    box-shadow: 10px 10px 30px rgba(0,0,0,0.5);
+    box-shadow: 0 12px 32px rgba(4, 8, 18, 0.45), 0 2px 8px rgba(4, 8, 18, 0.25);
     overflow: hidden;
-    transition: max-width 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.2), opacity 0.3s ease;
-    max-width: 600px;
+    transition: max-width 0.42s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.26s ease;
+    max-width: min(560px, calc(100vw - 128px));
     opacity: 1;
 }
 
@@ -4804,9 +4812,11 @@ input:checked + .slider:before {
     padding-right: 0;
     opacity: 0;
     border: none;
+    pointer-events: none;
 }
 
 .scan-slideout-collapse {
+    position: relative;
     background: none;
     border: none;
     color: var(--text-muted);
@@ -4814,9 +4824,25 @@ input:checked + .slider:before {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 4px;
-    border-radius: 4px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    margin-left: -4px;
+    flex-shrink: 0;
+    border-radius: 6px;
     transition: background 0.2s, color 0.2s;
+}
+
+.scan-slideout-collapse svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+}
+
+.scan-slideout-collapse::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
 }
 
 .scan-slideout-collapse:hover {
@@ -4827,14 +4853,25 @@ input:checked + .slider:before {
 .scan-slideout-content {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    width: 450px; /* Fixed width to prevent squishing during animation */
+    gap: 10px;
+    width: clamp(360px, 36vw, 480px);
+    max-width: 100%;
 }
 
 .scan-slideout-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
+    min-height: 28px;
+}
+
+.scan-slideout-top > div:first-child {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px !important;
 }
 
 @keyframes textShimmer {
@@ -4843,82 +4880,84 @@ input:checked + .slider:before {
 }
 
 .slideout-title {
-    font-size: 15px;
+    font-size: 13.5px;
+    line-height: 1.25;
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 200px;
-    
-    --shimmer-base: rgba(255, 255, 255, 0.4);
-    --shimmer-highlight: rgba(255, 255, 255, 1);
-    
-    background-image: linear-gradient(
-        90deg,
-        var(--shimmer-base) 0%,
-        var(--shimmer-base) 40%,
-        var(--shimmer-highlight) 50%,
-        var(--shimmer-base) 60%,
-        var(--shimmer-base) 100%
-    );
-    background-size: 200% 100%;
-    
-    background-clip: text;
-    
-    animation: textShimmer 2.5s infinite linear;
-}
-
-body.light-theme .slideout-title {
-    --shimmer-base: rgba(0, 0, 0, 0.4);
-    --shimmer-highlight: rgba(0, 0, 0, 1);
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    color: var(--text-main);
 }
 
 .slideout-stats {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 15px;
-    font-weight: 700;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    flex-shrink: 0;
+    font-size: 13px;
+    line-height: 1.25;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .slideout-count {
-    color: #f87171; /* Catchy orange/red */
+    color: var(--text-main);
+    font-weight: 600;
 }
 
 .slideout-pct {
-    color: #f87171;
+    color: var(--text-muted);
+    font-weight: 500;
 }
 
 .slideout-cancel-btn {
-    background: rgba(var(--glass-rgb), 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    position: relative;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    min-height: 28px;
+    background: rgba(var(--glass-rgb), 0.06);
+    border: 1px solid var(--border-color);
     color: var(--text-main);
-    padding: 6px 14px;
+    padding: 0 12px;
     border-radius: 8px;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.slideout-cancel-btn::after {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
 }
 
 .slideout-cancel-btn:hover {
-    background: rgba(var(--glass-rgb), 0.1);
+    background: var(--hover-color);
+    border-color: var(--text-muted);
 }
 
 .slideout-bar-bg {
     width: 100%;
-    height: 8px;
-    background: rgba(var(--glass-rgb), 0.05);
-    border-radius: 4px;
+    height: 6px;
+    background: rgba(var(--glass-rgb), 0.08);
+    border-radius: 999px;
     overflow: hidden;
 }
 
 .slideout-bar-fill {
     height: 100%;
     width: 0%;
-    background: #f87171; /* Match the catchy color */
-    border-radius: 4px;
+    background: var(--accent-gradient, linear-gradient(135deg, var(--accent-color, #3b82f6) 0%, var(--primary-color, #6366f1) 100%));
+    border-radius: 999px;
+    box-shadow: 0 0 10px color-mix(in oklch, var(--accent-color, #3b82f6) 35%, transparent);
     transition: width 0.3s ease;
 }
 
@@ -7059,6 +7098,20 @@ p,
     min-height: 44px;
 }
 
+.btn.btn-sm {
+    min-height: 30px;
+    padding: 5px 12px;
+    font-size: 12px;
+    border-radius: 8px;
+    position: relative;
+}
+
+.btn.btn-sm::after {
+    content: "";
+    position: absolute;
+    inset: -7px -4px;
+}
+
 .face-crop-actions .btn-icon,
 .skiper97-btn,
 .photo-card .select-checkbox,
@@ -7617,8 +7670,6 @@ h1, h2, .section-header h2, .places-city-header h2, .album-detail-hero-title {
 #stat-ty-photos-size,
 #stat-ty-videos-size,
 #progress-percent,
-#slideout-count,
-#slideout-pct,
 #slideout-queue-count,
 .duplicate-meta-value {
     text-align: right;

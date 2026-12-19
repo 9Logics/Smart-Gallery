@@ -5,8 +5,8 @@
 /* Scan Slideout Panel */
 .scan-slideout-wrapper {
     position: absolute;
-    left: 0;
-    bottom: 24px;
+    left: 16px;
+    bottom: 16px;
     z-index: 50;
     display: flex;
     align-items: center;
@@ -45,14 +45,13 @@
     align-items: center;
     background-color: var(--sidebar-bg);
     border: 1px solid var(--border-color);
-    border-left: none;
-    border-radius: 0 16px 16px 0;
-    padding: 16px 20px 16px 8px;
+    border-radius: 14px;
+    padding: 12px 16px;
     gap: 12px;
-    box-shadow: 10px 10px 30px rgba(0,0,0,0.5);
+    box-shadow: 0 12px 32px rgba(4, 8, 18, 0.45);
     overflow: hidden;
-    transition: max-width 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.2), opacity 0.3s ease;
-    max-width: 600px;
+    transition: max-width 0.42s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.26s ease;
+    max-width: 560px;
     opacity: 1;
 }
 
@@ -114,11 +113,13 @@
 }
 
 .slideout-count {
-    color: #f87171; /* Catchy orange/red */
+    color: var(--text-main);
+    font-weight: 600;
 }
 
 .slideout-pct {
-    color: #f87171;
+    color: var(--text-muted);
+    font-weight: 500;
 }
 
 .slideout-cancel-btn {
@@ -148,7 +149,7 @@
 .slideout-bar-fill {
     height: 100%;
     width: 0%;
-    background: #f87171; /* Match the catchy color */
-    border-radius: 4px;
+    background: var(--accent-gradient, linear-gradient(135deg, var(--accent-color, #3b82f6) 0%, var(--primary-color, #6366f1) 100%));
+    border-radius: 999px;
     transition: width 0.3s ease;
 }

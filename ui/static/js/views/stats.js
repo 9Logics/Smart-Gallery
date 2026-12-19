@@ -491,27 +491,27 @@ function renderChart(yearlyData, targetYear) {
         `;
     }
     
+    const buildSplitDonutGradient = (photosVal, totalVal) => {
+        if (!totalVal || totalVal <= 0) {
+            return 'rgba(var(--glass-rgb, 255, 255, 255), 0.12)';
+        }
+        const pct = Math.round((photosVal / totalVal) * 100);
+        return `conic-gradient(var(--chart-photos, #38bdf8) 0% ${pct}%, var(--chart-videos, #f43f5e) ${pct}% 100%)`;
+    };
+
     // Calculate Count Pie Chart percentages
     const totalMedia = yearStats.photos + yearStats.videos;
-    let piePhotosPct = 0;
-    if (totalMedia > 0) {
-        piePhotosPct = Math.round((yearStats.photos / totalMedia) * 100);
-    }
-    const pieVideosPct = 100 - piePhotosPct;
-    const conicGradient = `conic-gradient(#3b82f6 0% ${piePhotosPct}%, #ef4444 ${piePhotosPct}% 100%)`;
+    const piePhotosPct = totalMedia > 0 ? Math.round((yearStats.photos / totalMedia) * 100) : 0;
+    const pieVideosPct = totalMedia > 0 ? (100 - piePhotosPct) : 0;
+    const conicGradient = buildSplitDonutGradient(yearStats.photos, totalMedia);
     
     // Calculate Storage Pie Chart percentages
     const storagePhotos = yearStats.storage_photos || 0;
     const storageVideos = yearStats.storage_videos || 0;
     const totalStorage = storagePhotos + storageVideos;
-    let storagePhotosPct = 0;
-    if (totalStorage > 0) {
-        storagePhotosPct = Math.round((storagePhotos / totalStorage) * 100);
-    }
-    const storageVideosPct = 100 - storagePhotosPct;
-    // We can use a different color scheme for storage, e.g., purple/yellow, or stick to blue/red
-    // Let's use blue/red to keep it consistent
-    const storageConicGradient = `conic-gradient(#3b82f6 0% ${storagePhotosPct}%, #ef4444 ${storagePhotosPct}% 100%)`;
+    const storagePhotosPct = totalStorage > 0 ? Math.round((storagePhotos / totalStorage) * 100) : 0;
+    const storageVideosPct = totalStorage > 0 ? (100 - storagePhotosPct) : 0;
+    const storageConicGradient = buildSplitDonutGradient(storagePhotos, totalStorage);
     
     // Helper to format bytes
     const formatBytes = (bytes) => {

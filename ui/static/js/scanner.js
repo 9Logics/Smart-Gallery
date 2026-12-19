@@ -16,7 +16,7 @@ function pollScanStatus() {
                 elements.progressFile.title = rawCurFile;
                 
                 const pct = data.total > 0 ? Math.round((data.processed / data.total) * 100) : 0;
-                const isNearComplete = pct >= 80 && pct < 100;
+                const isNearComplete = pct >= 80;
                 elements.progressPercent.innerText = `${data.processed}/${data.total} (${pct}%)`;
                 elements.progressBarFill.style.width = `${pct}%`;
                 elements.progressBarFill.classList.toggle('is-near-complete', isNearComplete);
