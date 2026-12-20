@@ -14,11 +14,18 @@ Built with Rust + Axum + WebView2 · Native ONNX AI (YuNet, SFace, CLIP) · Zero
 
 ---
 
-## 🚀 Recent Updates (October 2026)
-- **Massive Performance Rework** - Rewrote the background scanning engine to use parallel processing (multiprocessing pool) for blazing-fast EXIF extraction and thumbnail generation.
-- **Batched AI Inference** - Drastically improved scan speeds by batching Face Detection and CLIP model inputs (processing arrays of 32 images simultaneously).
-- **ONNX Model Swap** - Completely removed heavy PyTorch dependencies in favor of ultra-lightweight ONNX models for scene classification, saving ~2GB of storage and reducing RAM overhead.
-- **Database Architecture Overhaul** - Separated heavy embedding BLOBs into sidecar tables, enabled WAL (Write-Ahead Logging) mode, and integrated FTS5 for zero-latency, full-text instant searching. Say goodbye to 'database locked' errors!
+## 🚀 Recent Updates
+
+### December 2026 — Native Rust v2.0.0, Design Overhaul & Cleanup
+- **Native Rust v2.0.0 Rewrite** — Replaced the Python backend with a native **Axum + MiniJinja + WebView2 (Tao/Wry) + ONNX Runtime (`ort`)** desktop application (`v2.0.0`), archiving the Python edition on the `python-legacy` branch. Added single-instance window focus checks, saved window geometry (`window_state.json`), native folder picking (`rfd`), 30-day automatic trash expiry into the OS Recycle Bin (`trash`), `--headless` / `--port` CLI options, and `compile_exe.bat` (`Project Gallery One.exe` + `DirectML.dll`).
+- **Craft Visual Design System & 15 Themes** — Rebuilt UI tokens around OKLCH semantic variables, fluid `clamp()` typography, `tabular-nums`, middle path truncation, collapsible `<details>` disclosure panels, and a clickable **Project Gallery One** header brand. Expanded **Appearance & Display** to **15 selectable themes** (including **Japanese Swiss**, **Space Age**, **Neo-Swiss**, and **Ethereal**) and synced **Statistics** donut chart colors to theme tokens.
+- **Rewind Feature Removed** — Completely removed the legacy Rewind tab, recap templates, scripts, and API routes to streamline navigation around Home Memories and active library views.
+- **Smarter Welcome Hero & Memories Filtering** — Replaced dramatic hero quotes with clean context-aware location/year subtitles, hid missing location tags and placeholder/epoch dates (`< 1995` or `> 2100`), excluded archived media from all Memories endpoints and cards, and added **Hero Image Overrides** (whitelist/blacklist pickers) in Settings.
+- **Archive Filters, Clipboard Copy, Map Reveal & Auto-Updater** — Added Archive category tabs (`All archived`, `Screenshots`, `Videos`, `Downloads & saved`, `Documents`), **Copy photo** clipboard support, a **Dot Matrix Map Reveal** transition for Leaflet maps, predictive grid layout skeletons, and one-click/startup GitHub updates (`git pull` in `Start Project Gallery One.bat` and **Settings → App updates**, safely skipped when running standalone without `.git`).
+
+### October 2026 — ONNX, WAL & FTS5 Foundation
+- **ONNX & Semantic Search Transition** — Dropped PyTorch in favor of lightweight **ONNX Runtime** models (YuNet, SFace, CLIP ViT-B/32) with batched inference and automatic idle unloading after 300s.
+- **Database Architecture Overhaul** — Moved dense embeddings into sidecar tables (`photo_embeddings`, `face_embeddings`), enabled SQLite **WAL** mode with `r2d2` connection pooling, added foreign-key cascades/triggers, and integrated **FTS5** full-text indexing.
 
 ---
 
@@ -26,19 +33,26 @@ Built with Rust + Axum + WebView2 · Native ONNX AI (YuNet, SFace, CLIP) · Zero
 
 ### 🖼️ Photo & Video Management
 - **Unified Timeline** — Browse your entire photo & video library in a single, scrollable grid sorted by date
-- **Multi-Format Support** — JPG, JPEG, PNG, HEIC/HEIF, WEBP, MP4, MOV, M4V, HEVC, AVI, MKV, WEBM, and more
-- **Favorites** — Star your best photos for quick access
-- **Archive** — Hide photos from your main feed without deleting them
-- **Trash & Recovery** — Soft-delete with full restore capability; permanent purge when ready
-- **Bulk Operations** — Select multiple photos to trash, archive, or add to albums at once
-- **Duplicate Detection** — Finds duplicate files via perceptual hashing and lets you resolve them in a side-by-side comparison view
-- **File Copy** — Copy photos to a new location directly from the app
+- **Multi-Format Support** — JPG, JPEG, PNG, HEIC/HEIF, WEBP, BMP, TIFF, MP4, MOV, M4V, HEVC, AVI, MKV, WEBM, and WMV/FLV (with bundled `ffmpeg`/`ffprobe` decoding for HEIC & video inspection)
+- **Favorites** — Star your best photos from the lightbox or view them in the Favorites tab
+- **Archive & Category Filters** — Hide items from your main timeline without deleting them, with quick tabs for **All archived**, **Screenshots**, **Videos**, **Downloads & saved**, and **Documents**
+- **Trash & Recovery** — Soft-delete with restore support, manual purge, and automatic OS Recycle Bin cleanup for items older than 30 days on startup
+- **Bulk Operations & Clipboard Copy** — Shift-click range selection or multi-select photos to copy to clipboard, archive, move to trash, rescan metadata, or add to virtual albums at once
+- **Date Mismatch Repair & Inline Metadata** — Detects filename vs. EXIF date mismatches and writes fixes back to disk & DB, alongside inline date, filename, and location editors
+- **Duplicate Detection** — Finds duplicate files via perceptual hashing (`dHash` & file hashes) and lets you resolve them in a side-by-side comparison view
+- **Selective ZIP Backup & Restore** — WAL-safe SQLite snapshot export and granular selective restore (metadata, albums, people/face names, face crops, thumbnails, and hero AI cache)
 
 ### 🔍 Search & Filtering
-- **Smart Search** — Search by people, places, dates, filenames, or file types with autocomplete suggestions
-- **Advanced Filters** — Filter by person, place, album, media type, year, and month — all combinable
-- **Date Navigation** — Scroll-linked date badge shows your position in the timeline as you browse
-- **Sort Options** — Sort by date (newest/oldest first), filename, or file size
+- **Natural-Language Semantic Search (CLIP)** — Toggle **Smart semantic search** in Settings to query visuals conceptually alongside FTS5 full-text and fuzzy matching, separating strict hits from **Similar / Fuzzy Matches**
+- **Instant Keyboard Search (`Ctrl+K` / `Cmd+K`)** — Jump straight to the search bar from anywhere and browse keyboard-navigable suggestions (`↑`/`↓`/`Home`/`End`) plus top People quick-picks
+- **Advanced Stackable Filters** — Combine people, places, albums, media types, dates, map bounds, and Win11-style media type/sort dropdowns cleanly
+- **Date Navigation** — Scroll-linked date badge and interactive timeline scrubber track your position while browsing
+- **Sort Options** — Sort ascending or descending by date taken, file size, filename, or file type
+
+### 🎨 Appearance & Customization
+- **15 Live Themes** — Switch themes in Settings across dark, light, ocean, and curated tri-color designer presets (**Japanese Swiss**, **Space Age**, **Neo-Swiss**, **Ethereal**) synced cleanly with chart tokens
+- **Adaptive Grid & Sidebar** — Toggle **Compact Sidebar**, adjust grid thumbnail zoom (`120px`–`320px`), switch between justified rows and **Square Grid** tiles, and click **Project Gallery One** in the header to return Home
+- **Accessibility & Craft Polish** — Fluid `clamp()` typography, `tabular-nums` alignment, collapsible Settings disclosure panels, OS `prefers-reduced-motion` / `prefers-reduced-transparency` / `prefers-contrast` support, plus manual animation toggles
 
 ### 🧑‍🤝‍🧑 People & Face Recognition
 - **AI Face Detection** — Automatic face detection using OpenCV's YuNet ONNX model
@@ -64,26 +78,22 @@ Built with Rust + Axum + WebView2 · Native ONNX AI (YuNet, SFace, CLIP) · Zero
 - **Album Detail View** — Browse photos within an album in a dedicated grid
 
 ### 🧠 AI & Scene Classification
-- **Scene Recognition** — MobileNetV2 ONNX model classifies photos as landscapes, nature, animals, flowers, and more
-- **Blur Detection** — Laplacian variance analysis automatically filters out blurry photos from hero backgrounds
-- **Welcome Hero** — AI-curated scenic slideshow on the home page, prioritizing high-quality photos from 2020+
-- **Smart Caching** — Scene classification results are cached to JSON for instant subsequent lookups
+- **CLIP Scene, Tag & Hero Evaluation** — **CLIP ViT-B/32** indexes 512-D embeddings for semantic search, assigns up to 80 descriptive object/scene tags, and scores 23 hero curation prompts (`HERO_PROMPTS`, filtering out photos with people)
+- **Aesthetic & Sharpness Filtering** — In-memory luminance mean (`40..=230`), contrast (`std >= 30.0`), and 4-neighbor **Laplacian variance** (`>= 150.0`) reject blurry, dark, or flat hero candidates
+- **Hero Image Overrides** — Manually whitelist or blacklist specific library photos for the Home hero banner directly in **Settings → AI & faces**
+- **Smart Caching & Idle Unloading** — Hero evaluations cache to disk JSON for instant lookups, and CLIP automatically unloads from memory after 300s of inactivity
 
 ### 🎞️ Memories
-- **Welcome Hero Slideshow** — Cinematic crossfading hero banner with your best scenic photos (auto-refreshes when idle)
-- **On This Day** — Photos taken on today's date in previous years (Pinned to the start of your memories)
-- **Spotlight on a Day** — AI-curated highlight of a standout day from your library
-- **Featured Moment** — A single standout photo picked by the curation algorithm
-- **Video Spotlight** — A featured video from your collection
-- **Album Pick** — A random album showcased with its cover photo
-- **People Spotlight** — Highlights a named person with their photo count, shared photos, and a carousel
+- **Welcome Hero Slideshow** — Crossfading hero banner featuring high-scoring non-archived photos, smart contextual location/year subtitles, and automatic suppression of missing locations or invalid placeholder/epoch dates (`< 1995` or `> 2100`)
+- **On This Day** — Photos taken on today's date in previous years (pinned at the start of Memories)
+- **Spotlight on a Day** — Curated highlight of a standout day from your library
+- **Featured Moment & Video Spotlight** — Highlights a standout photo and a featured video from non-archived media
+- **Album Pick & People Spotlight** — Showcases a selected album or named person carousel alongside a fullscreen **Story Viewer** (`story_viewer.js`) with preview cards and grid overview
 
 ### 📊 Statistics Dashboard
-- **Library Overview** — Total photos, videos, and storage breakdown
-- **Yearly & Monthly Charts** — Interactive bar/line charts showing photo & video counts over time
-- **Storage Analysis** — Track how much disk space photos vs. videos consume per year/month
-- **Activity Heatmap** — GitHub-style contribution heatmap showing your photo-taking frequency
-- **Calendar View** — Full calendar visualization of daily photo counts
+- **Library & Growth Metrics** — Total photos/videos, storage split bar, monthly upload/growth rate, current storage, end-of-year estimate, and Last 3 Months / This Year cards
+- **Storage Trend & Frequency Charts** — Interactive cumulative **Storage Trend** SVG chart (`1Y` / `5Y` / `Max`), yearly bar charts, year stepper, and **theme-matched donut charts** (`--chart-photos`, `--chart-videos`)
+- **Activity Heatmaps** — Multi-year GitHub-style calendar heatmap (`All Time` and per-year views) plus clickable monthly breakdown tiles
 
 ### 🔧 Metadata & Editing
 - **EXIF Viewer** — View resolution, file size, camera make/model, f-stop, exposure time, focal length, and ISO
@@ -103,20 +113,16 @@ Built with Rust + Axum + WebView2 · Native ONNX AI (YuNet, SFace, CLIP) · Zero
 - **Safe Face Rescan** — Re-detect faces without losing your named person groups
 
 ### ⚡ Performance & Animations
-- **True Virtualized Grid** — Scroll through tens of thousands of photos smoothly with instant native scrollbar sizing and ghost container rendering.
-- **Background Image Prefetching** — Silently preloads the next and previous full-resolution images into memory while you view the current photo
-- **Hardware-Accelerated FLIP Animations** — Photos perfectly spring out of the grid and fly into the center of the screen
-- **Morphing Crop Window** — The lightbox frame elegantly morphs its aspect ratio to frame your media instead of jarringly snapping
-- **Simple Slide Mode** — Toggle in settings to disable crop-window morphing for a classic full-screen slide transition
-- **Disable Lightbox Animations** — Toggle to disable the FLIP "fly-out" effect for maximum responsiveness
-- **Instant Thumbnail Placeholders** — Bypasses "blank screen" flashes by stretching thumbnails to exact target dimensions while full-res loads
-- **Debounced UI Rendering** — Heavy DOM operations (Maps, Face lists) are bypassed during rapid keyboard navigation to prevent frame drops
-- **Video Loading States** — Spinners and 10-second timeout error handlers ensure robust video playback without freezing the UI
-- **Thumbnail Caching** — Generates and caches 300px thumbnails for instant grid loading
-- **Server-Side API Cache** — In-memory response caching with automatic invalidation on mutations
-- **Client-Side Session Cache** — Browser `sessionStorage` caching of API responses for instant navigation
-- **Lazy Hero Loading** — First hero image loads instantly; remaining images load progressively in the background
-- **Low Graphics Mode** — Toggle to disable animations for better performance on slower machines
+- **Predictive Skeleton Grids** — Saves recent group aspect-ratio snapshots in `localStorage` (`PredictiveSkeleton`) and decodes images smoothly (`img.decode()`) before reveal
+- **Background Image Prefetching** — Silently preloads adjacent full-resolution images (`next 2`, `prev 1`) into memory while viewing a photo
+- **GPU-Composited FLIP Animations** — `runSharedElementTransition` flies photos out of the grid into the lightbox and recovers cleanly if interrupted mid-flight
+- **Morphing Crop Window & Map Dot Reveal** — The lightbox frame smoothly morphs aspect ratio to fit media, while Leaflet location cards feature a canvas **Dot Matrix Map Reveal** transition
+- **Simple Slide & Animation Toggles** — Options in Settings to use classic full-screen slides (`Simple Slide`), disable lightbox zoom transitions, or enable **Low Graphics Mode**
+- **Instant Thumbnail Placeholders** — Displays stretched thumbnails immediately while full-resolution media loads behind the scenes
+- **Debounced UI Rendering** — Defers heavy face/map DOM updates during rapid keyboard navigation
+- **Video Loading States** — Custom PiP-ready HTML5 video controls with spinners and timeout recovery
+- **360px WebP Thumbnail Caching** — Generates and caches MD5-keyed `360×360` WebP thumbnails for fast grid loading
+- **Server & Client Caching** — In-memory server API cache (`api_cache`) paired with client cache policies and background progressive hero loading
 
 ### 📱 Progressive Web App
 - **Installable** — Add to your home screen on mobile or desktop via the PWA manifest
@@ -164,16 +170,22 @@ cd Smart-Gallery
 # Run unit & ONNX inference tests
 cargo test
 
-# Build release executable + update root Project Gallery One.exe
+# Build release executable + update root Project Gallery One.exe & DirectML.dll
 compile_exe.bat
 ```
+
+### Running, CLI Flags & Auto-Updates
+
+- **Launcher (`Start Project Gallery One.bat`)** — Pulls updates via `git pull` on startup, then launches `Project Gallery One.exe` (or falls back to `cargo run --release`).
+- **In-App GitHub Updater** — **Settings → App updates** runs `git pull` via `POST /api/system/update` when a `.git` repository is present; standalone `.exe` installs without `.git` skip pulling safely.
+- **CLI Options** — Pass `--headless` to run the Axum HTTP server without opening the WebView2 desktop window, and `--port <PORT>` to specify a listening port (default `5000`, falling back to an available port in GUI mode). Set `GALLERY_CACHE_DIR` to customize cache storage.
 
 ### First-Time Setup
 
 1. Navigate to **Settings** in the sidebar
-2. Set your **Scan Folder** — the root directory containing your photos and videos
-3. Click **Scan Directory** — the app will recursively index all supported media files
-4. Face detection, geocoding, and scene classification will run automatically in the background
+2. Set your **Scanned folder** — the root directory containing your photos and videos
+3. Click **Scan folder** — the app will recursively index all supported media files
+4. Face detection, geocoding, and scene classification run in the background
 
 ---
 
@@ -190,7 +202,7 @@ Project Gallery One/
 ├── LICENSE                   # MIT License
 │
 ├── src/
-│   ├── main.rs               # Desktop shell (Tao + Wry WebView2, single-instance, tray/trash purge)
+│   ├── main.rs               # Desktop shell (Tao + Wry WebView2, single-instance, 30-day trash purge)
 │   ├── config.rs             # Paths, models, FFmpeg/FFprobe, cache resolution
 │   ├── app_state.rs          # Scan queue, hero cache, API cache, lazy AI engines
 │   ├── ai/                   # YuNet + SFace, DBSCAN clustering, CLIP Vision/Text & pure-Rust BPE
@@ -218,17 +230,20 @@ Project Gallery One/
 
 ## 🗄️ Database Schema
 
-Project Gallery One uses SQLite with the following tables:
+Project Gallery One uses SQLite (WAL mode) with the following tables:
 
 | Table | Purpose |
 |-------|---------|
-| `photos` | Core photo/video metadata — path, date, dimensions, GPS, EXIF camera info, hash |
-| `faces` | Detected face bounding boxes and 128-D embeddings, linked to photos and people |
+| `photos` | Core photo/video metadata — path, date, dimensions, GPS, EXIF camera info, hash, favorite/archive/trash state |
+| `faces` | Detected face bounding boxes, crop metadata, and person assignments linked to `photos` and `people` |
+| `face_embeddings` | Sidecar BLOB storage for 128-D SFace face embeddings |
+| `photo_embeddings` | Sidecar BLOB storage for 512-D CLIP vision embeddings |
 | `people` | Named person identities with cover face references |
-| `albums` | User-created albums with cover photos |
+| `albums` | User-created virtual albums with cover photos |
 | `album_photos` | Many-to-many junction between albums and photos |
 | `geocoding_cache` | Cached reverse geocoding results to avoid redundant API calls |
-| `settings` | Key-value store for app configuration (scan folder, etc.) |
+| `photos_fts` | SQLite FTS5 virtual table kept in sync via triggers for instant full-text search |
+| `settings` | Key-value store for app configuration (scan folder, theme, hero overrides, etc.) |
 
 ---
 
@@ -250,10 +265,14 @@ Models and FFmpeg/FFprobe binaries live in `assets/` (tracked via Git LFS).
 
 | Key | Action |
 |-----|--------|
-| `←` / `→` | Navigate between photos in lightbox |
-| `Escape` | Close lightbox or modal |
-| `Delete` | Trash the current photo |
-| `F` | Toggle favorite |
+| `Ctrl+K` / `Cmd+K` | Focus search bar from anywhere |
+| `↑` / `↓` / `Home` / `End` / `Enter` | Navigate and select search suggestions |
+| `←` / `→` | Navigate between photos/media (Lightbox & Story Viewer) |
+| `Space` | Play/pause video (Lightbox) or pause/resume story (Story Viewer) |
+| `↑` / `↓` | Adjust video volume ±10% (Lightbox video) |
+| `M` | Mute/unmute video (Lightbox video) |
+| `Escape` | Close Lightbox, Story Grid, Story Viewer, or search suggestions |
+| `Shift + Click` | Range-select photos in the timeline grid |
 
 ---
 
